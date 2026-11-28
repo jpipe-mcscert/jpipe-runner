@@ -284,6 +284,11 @@ def _reshaped(first: Document) -> Document:
     return _changed(first, "e2", supports=[])
 
 
+def _earlier(first: Document) -> Document:
+    """A report of 2.1, whose diagnostics have the codes before ADR-0040."""
+    return first | {"schema_version": "2.1"}
+
+
 @pytest.mark.parametrize(
     ("baseline", "why"),
     [
@@ -291,6 +296,7 @@ def _reshaped(first: Document) -> Document:
         pytest.param(_dry, "the baseline ran no step", id="dry-run"),
         pytest.param(_renamed, "the baseline is a run of 'other'", id="other-justification"),
         pytest.param(_reshaped, "the model changed", id="other-model"),
+        pytest.param(_earlier, "the baseline is a report of version 2.1", id="earlier-major"),
     ],
 )
 def test_a_baseline_that_cannot_stand_for_the_run_reruns_everything(
@@ -314,17 +320,17 @@ def test_a_failed_element_runs_again_and_a_reused_one_brings_its_warnings(
     calls: list[str] = []
 
     @evidence("e1", observes={"log": "e1.txt"}, produces=["text"])
-    def undeclared(log: Path) -> Outcome:  # returns a value it does not declare: JP024
+    def undeclared(log: Path) -> Outcome:  # returns a value it does not declare: R05W
         calls.append("e1")
         return Pass(text=log.name, extra=1)
 
     @evidence("e2", observes={"log": "e2.txt"}, produces=["path"])
-    def raises(log: Path) -> Outcome:  # as a network that is down would: JP022
+    def raises(log: Path) -> Outcome:  # as a network that is down would: R02E
         calls.append("e2")
         raise RuntimeError(f"cannot read {log.name}")
 
     @strategy("s", consumes=["text", "path"])
-    def ignores(text: str, path: Path) -> Outcome:  # never reads them: JP027, a warning
+    def ignores(text: str, path: Path) -> Outcome:  # never reads them: V16W, a warning
         return Pass()
 
     steps = [step_of(f) for f in (undeclared, raises, ignores)]

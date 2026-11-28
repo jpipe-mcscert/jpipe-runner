@@ -1,4 +1,4 @@
-"""JP027 `UnreadInput`: a step reads what it consumes and what it observes (ADR-0037)."""
+"""V16W `UnreadInput`: a step reads what it consumes and what it observes (ADR-0037)."""
 
 from pathlib import Path
 from typing import Any
@@ -54,7 +54,7 @@ def swallows(**kwargs: Any) -> Outcome:
 def test_an_unread_input_is_a_warning_on_its_element() -> None:
     ctx = context(MODEL, _step(unread_log), _step(ignores))
 
-    assert reported(UnreadInput(), ctx) == [("JP027", WARNING, "s"), ("JP027", WARNING, "e")]
+    assert reported(UnreadInput(), ctx) == [("V16W", WARNING, "s"), ("V16W", WARNING, "e")]
 
 
 def test_a_step_that_reads_everything_is_not_reported() -> None:

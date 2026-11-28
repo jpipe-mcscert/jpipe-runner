@@ -6,8 +6,15 @@ an exception carries its traceback. Severity is real
 (#118). An ``ERROR`` in loading or validation stops the run before any step executes;
 while the steps run, an ``ERROR`` fails the element it is about, and the run goes on. A
 ``WARNING`` is reported and changes nothing else.
+
+A code says where and how badly (ADR-0040): ``PnnS``, the phase that reports it (``L``
+loading the model, ``I`` importing the step libraries, ``V`` validation, ``R`` running a
+step), a number unique within the phase, and the severity it is declared with (``E``
+error, ``W`` warning). A strict run reports a ``W`` code as an error: the code keeps the
+severity it is declared with.
 """
 
+import re
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from enum import StrEnum
@@ -23,6 +30,21 @@ class Severity(StrEnum):
     INFO = "info"
 
 
+# ASCII: a code's number is two ASCII digits, not any Unicode digit.
+CODE = re.compile(r"(?P<phase>[LIVR])(?P<number>\d{2})(?P<severity>[EW])", re.ASCII)
+"""A diagnostic's code: its phase, its number within the phase, its declared severity."""
+
+_DECLARED = {"E": Severity.ERROR, "W": Severity.WARNING}
+
+
+def declared_severity(code: str) -> Severity:
+    """The severity ``code`` is declared with, as its last letter says. Raises
+    ``ValueError`` if ``code`` is not a code."""
+    if (found := CODE.fullmatch(code)) is None:
+        raise ValueError(f"{code!r} is not a diagnostic code, such as 'V08E'")
+    return _DECLARED[found["severity"]]
+
+
 @dataclass(frozen=True)
 class Diagnostic:
     code: str
@@ -33,9 +55,10 @@ class Diagnostic:
     fix: str | None = None
     """What to do about it, when there is something specific to say."""
     traceback: TracebackException | None = field(default=None, compare=False, repr=False)
-    """The exception behind it, when there is one: a step that raised (``JP022``), a library
-    that failed to import (``JP020``). Trimmed to the user's frames by ``user_traceback``.
-    It is not part of what makes two diagnostics equal."""
+    """The exception behind it, when there is one: a step that raised (``R02E``), a library
+    that failed to import (``I02E``) or declared a step it refused (``I03E``). Trimmed to
+    the user's frames by ``user_traceback``. It is not part of what makes two diagnostics
+    equal."""
 
     def __str__(self) -> str:
         where = f" [{self.element}]" if self.element else ""
@@ -52,6 +75,11 @@ def user_traceback(error: BaseException) -> TracebackException:
     trace = TracebackException.from_exception(error)
     trace.stack = StackSummary.from_list([f for f in trace.stack if _in_user_code(f)])
     return trace
+
+
+class DeclarationError(TypeError):
+    """A step library declares a step, an observable or an input that the authoring API
+    refuses, as it is imported: reported as ``I03E``, not as a library that crashed."""
 
 
 class DiagnosticsError(Exception):

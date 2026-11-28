@@ -1,5 +1,5 @@
 {
-  "schema_version": "2.1",
+  "schema_version": "3.0",
   "justification": "release",
   "verdict": "fail",
   "strict": false,
@@ -168,7 +168,7 @@
   ],
   "diagnostics": [
     {
-      "code": "JP019",
+      "code": "R01E",
       "severity": "error",
       "element": "release:e1",
       "message": "mock/junit.xml, observed as 'report', does not exist",

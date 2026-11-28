@@ -1,4 +1,4 @@
-"""JP025 `AmbiguousConsumption`: a consumed variable resolves to one supporter (ADR-0031)."""
+"""V13E `AmbiguousConsumption`: a consumed variable resolves to one supporter (ADR-0031)."""
 
 import pytest
 
@@ -56,12 +56,12 @@ SOURCES = [
         pytest.param(SOURCES, [], id="each consumer sees its own producer"),
         pytest.param(
             [*SOURCES, step(STRATEGY, "m:s", consumes=["x"], name="s")],
-            [("JP025", ERROR, "m:s")],
+            [("V13E", ERROR, "m:s")],
             id="a consumer above both",
         ),
         pytest.param(
             [*SOURCES, step(CONCLUSION, "m:c", consumes=["x"], name="c")],
-            [("JP025", ERROR, "m:c")],
+            [("V13E", ERROR, "m:c")],
             id="an indirect consumer above both",
         ),
         pytest.param(
@@ -87,7 +87,7 @@ SOURCES = [
         ),
         pytest.param(
             [*SOURCES, step(STRATEGY, "m:s", consumes={"x": Produced("x", by="m:s")}, name="s")],
-            [("JP025", ERROR, "m:s")],
+            [("V13E", ERROR, "m:s")],
             id="by an element above both",
         ),
     ],
@@ -114,7 +114,7 @@ LINKS = [
 @pytest.mark.parametrize(
     ("consumes", "expected"),
     [
-        pytest.param(["x"], [("JP025", ERROR, "m:c")], id="both producers support it"),
+        pytest.param(["x"], [("V13E", ERROR, "m:c")], id="both producers support it"),
         pytest.param({"x": Produced("x", by="m:s")}, [], id="by the producer above"),
         pytest.param({"x": Produced("x", by="m:e")}, [], id="by the producer below"),
     ],
@@ -141,9 +141,39 @@ def test_two_parameters_receiving_one_ambiguous_variable_are_one_problem() -> No
     a_c = step(SUB_CONCLUSION, "m:a:c", produces=["y"], name="a_c")
     gates = step(STRATEGY, "m:s", consumes={"a": "x", "b": "x", "c": "y"}, name="s")
     (diagnostic,) = AmbiguousConsumption().check(context(MODEL, *SOURCES, a_c, gates))
-    assert (diagnostic.code, diagnostic.element) == ("JP025", "m:s")
+    assert (diagnostic.code, diagnostic.element) == ("V13E", "m:s")
     # Each parameter that receives the variable gets its entry; "c" is left as it is.
     assert diagnostic.fix == (
         "Name the one each parameter means, keeping the other entries of consumes: "
         '"a": Produced("x", by="m:a:e"), "b": Produced("x", by="m:a:e").'
     )
+
+
+def _fix(*steps: Step) -> str:
+    (diagnostic,) = AmbiguousConsumption().check(context(MODEL, *SOURCES, *steps))
+    assert diagnostic.fix is not None
+    return diagnostic.fix
+
+
+def test_the_fix_keeps_the_ids_of_by_meant_for_other_models() -> None:
+    shared = step(STRATEGY, "m:s", consumes={"x": Produced("x", by=("m:s", "other:s"))})
+    assert 'Produced("x", by=("m:a:e", "other:s"))' in _fix(shared)
+
+
+def test_the_fix_says_a_step_that_serves_other_models_gives_one_id_for_each() -> None:
+    shared = step(STRATEGY, "m:s", "other:s", consumes=["x"], name="s")
+    assert _fix(shared).endswith("A step that serves several models gives by=... one id for each.")
+
+
+def test_two_parameters_whose_by_gives_the_same_ids_in_another_order_are_one_source() -> None:
+    both = step(
+        STRATEGY,
+        "m:s",
+        consumes={
+            "a": Produced("x", by=("m:s", "other:s")),
+            "b": Produced("x", by=("other:s", "m:s")),
+        },
+    )
+    fix = _fix(both)
+    assert '"a": Produced' in fix
+    assert '"b": Produced' in fix

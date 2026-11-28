@@ -73,7 +73,7 @@ def test_a_module_beside_the_library_is_imported_only_through_the_python_path(
     with_path = run("--library", "steps.py", "--python-path", ".", "justification.json")
 
     assert without.returncode == 3
-    assert "JP020 error: steps.py cannot be imported: ModuleNotFoundError" in without.stdout
+    assert "I02E error: steps.py cannot be imported: ModuleNotFoundError" in without.stdout
     assert with_path.returncode == 0
 
 

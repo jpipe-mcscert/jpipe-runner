@@ -50,7 +50,7 @@ $ jpipe-runner --library steps.py justification.json
 Justification: release
   Version 2.0 is ready to ship
 
-JP020 error: steps.py cannot be imported: ModuleNotFoundError at line 14: No module named 'release_checks'
+I02E error: steps.py cannot be imported: ModuleNotFoundError at line 14: No module named 'release_checks'
   fix: Install the module in the environment jpipe-runner runs in, or pass the directory that holds it as a python path.
   Traceback (most recent call last):
     File "steps.py", line 14, in <module>
@@ -91,12 +91,14 @@ It stops at its first import, `from jpipe_runner.framework…`, with an `ImportE
 names what replaced it. So does every library the jPipe compiler generated, up to 2.5.0.
 [`migration-v3-v4.md`](migration-v3-v4.md) takes it to version 4.
 
-### Two libraries called `steps.py`
+### `No module named 'steps'`, with two libraries called `steps.py`
 
-Each library is imported as the module named after its file, so two files with the same
-name cannot run together, even from different directories (`JP021`). Name each library
-after its model: `tested_steps.py`, `documented_steps.py`
-([`authoring.md`](authoring.md#library-file-names-must-differ)).
+Step libraries with the same file name are each named after the end of their directory
+that tells them apart: `tested/steps.py` is the module `tested_steps`, and
+`documented/steps.py` is `documented_steps`. Neither is `steps`, so a library that imports
+the other by that name fails to import (`I02E`). Import it by its module's name, or name
+each library after its model: `tested_steps.py`, `documented_steps.py`
+([`authoring.md`](authoring.md#step-libraries-with-the-same-file-name)).
 
 ## Running
 
@@ -122,9 +124,9 @@ Justification: release
   - Conclusion  Version 2.0 is ready to ship  # release:c
       not run: release:e1, release:e2 did not pass
 
-JP019 error [release:e1]: checks/mock/junit.xml, observed as 'report', does not exist
+R01E error [release:e1]: checks/mock/junit.xml, observed as 'report', does not exist
   fix: Make sure it exists when the runner runs. A path in observes={...} is relative to the file that declares the step.
-JP019 error [release:e2]: checks/mock/CHANGELOG.md, observed as 'changelog', does not exist
+R01E error [release:e2]: checks/mock/CHANGELOG.md, observed as 'changelog', does not exist
   fix: Make sure it exists when the runner runs. A path in observes={...} is relative to the file that declares the step.
 
 4 elements (2 failed, 2 skipped)
@@ -148,7 +150,7 @@ The runner reads the JSON the jPipe compiler writes, not the jPipe source:
 
 ```console
 $ jpipe-runner --library steps.py release.jd
-JP001 error: not JSON: Expecting value (line 1, column 1)
+L01E error: not JSON: Expecting value (line 1, column 1)
   fix: This is a jPipe source file: compile it with `jpipe process -f JSON`, and pass the JSON file the compiler writes.
 
 1 diagnostic (1 error)

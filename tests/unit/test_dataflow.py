@@ -1,6 +1,8 @@
 """The dataflow table: each consumed variable resolved among its consumer's supporters
 (ADR-0031)."""
 
+import pytest
+
 from jpipe_runner.binding import Binding
 from jpipe_runner.dataflow import DataflowTable, Received
 from jpipe_runner.diagnostics import Severity
@@ -88,11 +90,52 @@ def test_a_by_that_designates_no_element_or_several_is_reported() -> None:
     )
     dataflow = table(A_E, B_E, gates)
     assert [(d.code, d.severity, d.element) for d in dataflow.diagnostics] == [
-        ("JP015", Severity.ERROR, "m:s"),
-        ("JP006", Severity.ERROR, "m:s"),
+        ("V08E", Severity.ERROR, "m:s"),
+        ("V09E", Severity.ERROR, "m:s"),
     ]
     assert all(not c.designated and not c.candidates for c in dataflow.of("m:s"))
     assert dataflow.received("m:s") == (Received("a", "x", None), Received("b", "x", None))
+
+
+def test_the_ids_of_by_meant_for_other_models_are_left_out() -> None:
+    gates = step(STRATEGY, "m:s", consumes={"a": Produced("x", by=("other:e", "m:a:c"))})
+    dataflow = table(A_E, B_E, gates)
+    (a,) = dataflow.of("m:s")
+    assert (a.within and a.within.id, a.designator, ids(*a.reachable)) == (
+        "m:a:c",
+        "m:a:c",
+        ["m:a:e"],
+    )
+    assert dataflow.diagnostics == ()
+
+
+@pytest.mark.parametrize(
+    ("by", "code", "message"),
+    [
+        pytest.param(
+            ("other:e", "elsewhere:e"),
+            "V08E",
+            "none of 'other:e', 'elsewhere:e', the ids that name the producer of 'x' it "
+            "consumes, designates an element of 'm'",
+            id="none designates an element",
+        ),
+        pytest.param(
+            ("m:a:c", "m:b:c"),
+            "V17E",
+            "the ids of by=..., which names the producer of 'x' it consumes, designate 2 "
+            "elements: 'm:a:c', 'm:b:c'",
+            id="two elements",
+        ),
+        pytest.param(("e", "m:a:c"), "V09E", "'e', which names", id="one ambiguous"),
+    ],
+)
+def test_the_ids_of_by_designate_one_element_in_a_model(
+    by: tuple[str, ...], code: str, message: str
+) -> None:
+    gates = step(STRATEGY, "m:s", consumes={"a": Produced("x", by=by)}, name="gates")
+    (diagnostic,) = table(A_E, B_E, gates).diagnostics
+    assert (diagnostic.code, diagnostic.element) == (code, "m:s")
+    assert message in diagnostic.message
 
 
 def test_a_producer_is_used_by_the_inputs_that_draw_on_it() -> None:
@@ -102,8 +145,8 @@ def test_a_producer_is_used_by_the_inputs_that_draw_on_it() -> None:
 
 
 def test_an_input_no_supporter_provides_draws_on_the_producers_it_names() -> None:
-    # The producer is on another branch (JP014): it still counts as consumed, so that
-    # JP011 and JP012 do not report it too.
+    # The producer is on another branch (V12E): it still counts as consumed, so that
+    # V14W and V10E do not report it too.
     dataflow = table(B_E, A_S)
     (consumed,) = dataflow.of("m:a:s")
     assert (consumed.candidates, ids(*consumed.sources)) == ((), ["m:b:e"])

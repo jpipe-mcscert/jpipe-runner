@@ -1,5 +1,5 @@
 {
-  "schema_version": "2.1",
+  "schema_version": "3.0",
   "justification": "file_validation",
   "verdict": "invalid",
   "strict": false,
@@ -64,7 +64,7 @@
   ],
   "diagnostics": [
     {
-      "code": "JP020",
+      "code": "I02E",
       "severity": "error",
       "element": null,
       "message": "steps.py cannot be imported: ModuleNotFoundError at line 5: No module named 'this_module_does_not_exist'",

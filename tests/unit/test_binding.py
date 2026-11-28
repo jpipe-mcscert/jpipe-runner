@@ -11,7 +11,7 @@ from jpipe_runner import Outcome, Pass, conclusion, evidence, loader, strategy
 from jpipe_runner.binding import (
     AMBIGUOUS_BINDING,
     CONFLICTING_BINDING,
-    UNKNOWN_BINDING_TARGET,
+    DIVERGENT_IDS,
     AmbiguousIdError,
     Binding,
     BindingTable,
@@ -180,27 +180,30 @@ def test_several_ids_of_a_step_may_designate_its_element() -> None:
     )
 
 
-def test_an_id_that_designates_no_element_is_jp015() -> None:
-    @evidence("e_metrics")
-    def typo() -> Outcome:
+def test_an_id_that_designates_no_element_is_left_out() -> None:
+    @evidence("other:e_check")
+    def elsewhere() -> Outcome:
         return Pass()
 
-    table = BindingTable(justification(METRIC), registry(typo))
-    assert codes(table) == [(UNKNOWN_BINDING_TARGET, None)]
+    table = BindingTable(justification(METRIC), registry(elsewhere))
+
+    assert codes(table) == []
     assert table.bindings == ()
+    assert table.left_out == ((declared(elsewhere), "other:e_check"),)
 
 
 def test_a_step_with_one_unknown_id_still_binds_by_the_others() -> None:
-    @evidence("e_metric", "e_metrics")
-    def half_typo() -> Outcome:
+    @evidence("e_metric", "other:e_metric")
+    def shared() -> Outcome:
         return Pass()
 
-    table = BindingTable(justification(METRIC), registry(half_typo))
-    assert codes(table) == [(UNKNOWN_BINDING_TARGET, None)]
-    assert table.step_for(METRIC.id) == declared(half_typo)
+    table = BindingTable(justification(METRIC), registry(shared))
+    assert codes(table) == []
+    assert table.step_for(METRIC.id) == declared(shared)
+    assert table.left_out == ((declared(shared), "other:e_metric"),)
 
 
-def test_an_ambiguous_id_is_jp006() -> None:
+def test_an_ambiguous_id_is_v01e() -> None:
     @evidence("e")
     def which() -> Outcome:
         return Pass()
@@ -211,7 +214,7 @@ def test_an_ambiguous_id_is_jp006() -> None:
     assert table.bindings == ()
 
 
-def test_an_element_bound_by_two_functions_is_jp007_and_left_unbound() -> None:
+def test_an_element_bound_by_two_functions_is_v02e_and_left_unbound() -> None:
     @evidence("rigor:r17:e_metric")
     def again() -> Outcome:
         return Pass()
@@ -222,13 +225,13 @@ def test_an_element_bound_by_two_functions_is_jp007_and_left_unbound() -> None:
     assert table.step_for("C1") == declared(done)
 
 
-def test_a_function_bound_to_two_elements_is_jp007_and_left_unbound() -> None:
+def test_a_function_bound_to_two_elements_is_v03e_and_left_unbound() -> None:
     @strategy("e_metric", "C1")
     def everything() -> Outcome:
         return Pass()
 
     table = BindingTable(justification(METRIC), registry(everything))
-    assert codes(table) == [(CONFLICTING_BINDING, None)]
+    assert codes(table) == [(DIVERGENT_IDS, None)]
     assert table.bindings == ()
 
 
@@ -242,7 +245,7 @@ def test_every_problem_is_reported_together() -> None:
         return Pass()
 
     table = BindingTable(justification(METRIC), registry(lost, done, also_done))
-    assert codes(table) == [(UNKNOWN_BINDING_TARGET, None), (CONFLICTING_BINDING, "C1")]
+    assert codes(table) == [(CONFLICTING_BINDING, "C1")]
 
 
 # --- The e2e scenarios: real compiler output ---------------------------------------------
@@ -313,3 +316,25 @@ def test_the_elements_of_a_conflict_are_contested_and_unbound() -> None:
     table = BindingTable(justification(a, b, c), registry(claims_two, claims_c, also_claims_c))
     assert table.contested == {"rigor:a", "rigor:b", "rigor:c"}
     assert len(table) == 0
+
+
+def test_the_elements_an_ambiguous_id_designates_are_contested_if_its_step_binds_none() -> None:
+    unit, system = evidence_element("rigor:unit:e"), evidence_element("rigor:system:e")
+
+    @evidence("e")
+    def tests() -> Outcome:
+        return Pass()
+
+    @evidence("e", "unit:e")
+    def unit_tests() -> Outcome:
+        return Pass()
+
+    unbound = BindingTable(justification(unit, system), registry(tests))
+    assert codes(unbound) == [(AMBIGUOUS_BINDING, None)]
+    assert unbound.contested == {"rigor:unit:e", "rigor:system:e"}
+
+    # Bound by its other id, the step had a redundant id: the other element has no step.
+    bound = BindingTable(justification(unit, system), registry(unit_tests))
+    assert codes(bound) == [(AMBIGUOUS_BINDING, None)]
+    assert bound.contested == frozenset()
+    assert bound.step_for(unit.id) == declared(unit_tests)

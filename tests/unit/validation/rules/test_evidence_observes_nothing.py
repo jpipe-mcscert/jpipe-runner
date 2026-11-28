@@ -1,4 +1,4 @@
-"""JP018 `EvidenceObservesNothing`: an evidence observes an artifact (ADR-0018)."""
+"""V07E `EvidenceObservesNothing`: an evidence observes an artifact (ADR-0018)."""
 
 import pytest
 
@@ -30,15 +30,15 @@ LOG = {"log": "build/tests.log"}
 @pytest.mark.parametrize(
     ("steps", "expected"),
     [
-        pytest.param([step(EVIDENCE, "m:e")], [("JP018", ERROR, "m:e")], id="observes nothing"),
+        pytest.param([step(EVIDENCE, "m:e")], [("V07E", ERROR, "m:e")], id="observes nothing"),
         pytest.param(
             [step(EVIDENCE, "m:sc")],
-            [("JP018", ERROR, "m:sc")],
+            [("V07E", ERROR, "m:sc")],
             id="the step's kind decides, not the element's",
         ),
         pytest.param([step(EVIDENCE, "m:e", observes=LOG)], [], id="observes a file"),
         pytest.param([step(SUB_CONCLUSION, "m:sc")], [], id="not an evidence"),
-        pytest.param([step(EVIDENCE, "m:x")], [], id="binds nothing: JP015"),
+        pytest.param([step(EVIDENCE, "m:x")], [], id="binds nothing: left out"),
     ],
 )
 def test_an_evidence_observing_nothing_is_an_error(

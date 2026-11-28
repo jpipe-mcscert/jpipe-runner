@@ -44,7 +44,7 @@ from jpipe_runner.binding import BindingTable
 from jpipe_runner.diagnostics import shown_path
 from jpipe_runner.engine import RunResult, Verdict
 from jpipe_runner.events import RUN_STARTED, EventStream, Preview
-from jpipe_runner.libraries import LibraryLoadError, imported
+from jpipe_runner.libraries import StepLibraryLoadError, imported
 from jpipe_runner.model import InvalidJustificationError, Justification
 from jpipe_runner.observables import (
     designates,
@@ -732,7 +732,7 @@ def _report(
                 jobs=options.jobs,
                 reuse=None if options.baseline is None else options.baseline.reuse,
             )
-    except LibraryLoadError as error:
+    except StepLibraryLoadError as error:
         report = RunReport.not_imported(justification, error, strict=options.strict, root=root)
         return justification, report
     selection = None if options.baseline is None else options.baseline.selection
@@ -814,7 +814,7 @@ def _check_nothing(reader: argparse.ArgumentParser, options: argparse.Namespace)
 
 def _impact(options: argparse.Namespace) -> int:
     """What changed files reach in the argument, from the declarations of a dry run."""
-    # Asked first: importing the libraries writes files of its own, such as __pycache__.
+    # Asked first: importing the step libraries writes files of its own, such as __pycache__.
     if options.since is not None:
         changed = impact.changed_since(options.since)
     else:

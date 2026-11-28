@@ -1,5 +1,5 @@
 {
-  "schema_version": "2.1",
+  "schema_version": "3.0",
   "justification": "error_prone",
   "verdict": "fail",
   "strict": false,
@@ -79,7 +79,7 @@
   ],
   "diagnostics": [
     {
-      "code": "JP022",
+      "code": "R02E",
       "severity": "error",
       "element": "S1",
       "message": "the step raised ZeroDivisionError at steps.py, line 17: division by zero",

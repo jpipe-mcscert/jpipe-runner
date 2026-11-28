@@ -1,4 +1,4 @@
-"""Observing the artifacts of an evidence: recorded and injected, or JP019."""
+"""Observing the artifacts of an evidence: recorded and injected, or R01E."""
 
 import hashlib
 import os
@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from jpipe_runner.artifacts import UNREACHABLE_ARTIFACT, observe
+from jpipe_runner.artifacts import BROKEN_OBSERVABLE, UNREACHABLE_ARTIFACT, observe
 from jpipe_runner.diagnostics import Severity
 from jpipe_runner.observables import (
     Context,
@@ -104,7 +104,7 @@ def test_every_artifact_is_observed_in_the_order_declared(tmp_path: Path) -> Non
         pytest.param("src", "src", id="a directory"),
     ],
 )
-def test_an_unreachable_artifact_is_jp019_and_recorded_without_a_digest(
+def test_an_unreachable_artifact_is_r01e_and_recorded_without_a_digest(
     tmp_path: Path, path: str, recorded: str
 ) -> None:
     (tmp_path / "src").mkdir()
@@ -221,9 +221,13 @@ class Answers(Observable):
         return 42  # type: ignore[return-value]
 
 
-def test_an_observable_that_raises_is_unreachable(tmp_path: Path) -> None:
+def test_an_observable_that_raises_is_broken(tmp_path: Path) -> None:
     observed = observe([Artifact("a", Raises())], Context(tmp_path, tmp_path), ELEMENT)
 
+    assert [(d.code, d.severity) for d in observed.diagnostics] == [
+        (BROKEN_OBSERVABLE, Severity.ERROR)
+    ]
+    assert not observed.reachable
     assert [d.message for d in observed.diagnostics] == [
         "a Raises, observed as 'a', could not be observed: it raised RuntimeError: no network"
     ]
@@ -243,10 +247,11 @@ class Exits(Raises):
         raise SystemExit(0)
 
 
-def test_an_observable_that_exits_is_unreachable_and_the_run_goes_on(tmp_path: Path) -> None:
+def test_an_observable_that_exits_is_broken_and_the_run_goes_on(tmp_path: Path) -> None:
     """sys.exit() in a library's observable must not end the run without a verdict."""
     observed = observe([Artifact("a", Exits())], Context(tmp_path, tmp_path), ELEMENT)
 
+    assert [d.code for d in observed.diagnostics] == [BROKEN_OBSERVABLE]
     assert [d.message for d in observed.diagnostics] == [
         "a Exits, observed as 'a', could not be observed: it raised SystemExit: 0"
     ]
@@ -278,12 +283,26 @@ def test_an_observable_that_cannot_describe_itself_is_named_after_its_class(
     assert len(observed.diagnostics) == 1
 
 
-def test_an_observable_that_answers_no_sighting_is_unreachable(tmp_path: Path) -> None:
+def test_an_observable_that_answers_no_sighting_is_broken(tmp_path: Path) -> None:
     observed = observe([Artifact("a", Answers())], Context(tmp_path, tmp_path), ELEMENT)
 
+    assert [d.code for d in observed.diagnostics] == [BROKEN_OBSERVABLE]
     assert [d.message for d in observed.diagnostics] == [
         "answers, observed as 'a', could not be observed: it returned int, not a Sighting"
     ]
+
+
+class Says(Raises):
+    def observe(self, context: Context) -> Sighting:
+        return Sighting.unreachable("says", "the host", "is down")
+
+
+def test_an_observable_that_says_it_cannot_reach_is_unreachable_not_broken(
+    tmp_path: Path,
+) -> None:
+    observed = observe([Artifact("a", Says())], Context(tmp_path, tmp_path), ELEMENT)
+
+    assert [d.code for d in observed.diagnostics] == [UNREACHABLE_ARTIFACT]
 
 
 def test_files_and_other_observables_are_observed_together(

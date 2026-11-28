@@ -2,7 +2,7 @@
 
 `assemble` adds a strategy, `readiness:assembleStrategy`, and a conclusion above the
 conclusions of the models it assembles. Neither source library can implement that
-strategy, since neither model has it, and every strategy needs a step (JP005). It judges
+strategy, since neither model has it, and every strategy needs a step (V04E). It judges
 what the two arguments establish together: here, that the release the changelog documents
 is the one being shipped.
 """
