@@ -40,6 +40,7 @@ def test_the_package_exports_the_authoring_api() -> None:
         "Observable",
         "Context",
         "Sighting",
+        "DeclarationError",
         "File",
         "JsonValue",
         "Env",

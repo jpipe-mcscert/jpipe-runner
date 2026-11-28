@@ -45,7 +45,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `I03E`: a step library declares what the authoring API refuses, such as a parameter
     that is neither consumed nor observed (was `JP020`, now `I02E` for a library that
     crashed only). The decorators and observables raise a `DeclarationError` for it, a
-    subclass of `TypeError`, so code that catches `TypeError` is unaffected.
+    subclass of `TypeError`, so code that catches `TypeError` is unaffected. `jpipe_runner`
+    exports it, so that a library's own observable can refuse its arguments the same way.
 
 ### Fixed
 - **An id that designates several elements is reported once** (`V01E`, was `JP006`). The

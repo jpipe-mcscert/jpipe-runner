@@ -140,8 +140,9 @@ class UnboundElement(Rule):
     they stand for would be accepted unchecked. Conclusions and sub-conclusions are
     optional: an unbound one takes its status from what supports it. An element left
     unbound by a binding problem is reported by that problem instead: `V01E` when an id
-    that may mean it designates several elements, `V02E` when several steps claim it, and
-    `V03E` when a step whose ids designate several elements does.
+    that may mean it designates several elements, and its step binds none, `V02E` when
+    several steps claim it, and `V03E` when a step whose ids designate several elements
+    does.
 
     **Fix:** write its step, `@evidence("id")` or `@strategy("id")`.
     """

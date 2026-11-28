@@ -449,7 +449,11 @@ with tempfile.TemporaryDirectory() as directory:
 ### The rules an observable follows
 
 - **It holds what designates the thing, never the thing**: a path, a name. It is created
-  when the library is imported, and observed at every run.
+  when the library is imported, and observed at every run. One given what cannot be right,
+  such as an empty name, raises a `DeclarationError` (`from jpipe_runner import
+  DeclarationError`) in its `__post_init__`: the library is then refused as `I03E`, a
+  declaration the authoring API refuses, as `File("")` is, rather than `I02E`, a library
+  that crashed.
 - **It can be hashed**, as a frozen dataclass can. One that cannot is refused when the
   library is imported.
 - **It records what it observes.** A `Sighting` holds at least one observation, and each

@@ -169,8 +169,8 @@ Each file an evidence observed, recorded just before its step was called
 | `size` | integer or null | its size in bytes; null if unreachable |
 | `read` | object | `sha256` and `size`, as above, of a file that was read and is unreachable all the same, because what was observed in it was not found, such as a JSON Pointer that designates nothing; absent otherwise |
 
-An unreachable artifact is listed, and the report's diagnostics include its `R01E`, about
-that element. `jpipe-runner status` compares a file that has a `read` as it compares a
+An unreachable artifact is listed, and the report's diagnostics include its `R01E`, or its
+`R06E` when an observable of the step library is broken, about that element. `jpipe-runner status` compares a file that has a `read` as it compares a
 reachable one, by its SHA-256. A glob that matched nothing is listed once, under its pattern: its `path` is its
 `declared`. A file that several of the `sources` designate is listed once under each. An element whose step was not
 called observed nothing, and its `artifacts` is empty; what its step would have observed

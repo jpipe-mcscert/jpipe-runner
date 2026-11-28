@@ -266,6 +266,14 @@ def run(
         raise ValueError(f"a run needs at least one job, not {jobs}")
     listener = _Silent() if listener is None else listener
     ctx = ValidationContext.of(justification, registry)
+    for step, designator in ctx.bindings.left_out:
+        # A step library may implement more than this model (ADR-0041).
+        _LOG.info(
+            "%s: %r designates no element of %r: left out",
+            step.name,
+            designator,
+            justification.name,
+        )
     report = RULES.run(ctx, strict=strict)
     listener.validation_ended(report)
     # What a dry run returns, and what a listener is told the run plans.

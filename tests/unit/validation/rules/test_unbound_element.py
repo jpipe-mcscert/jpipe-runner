@@ -75,12 +75,12 @@ TWO_TESTS = model(
         ),
         pytest.param(
             [step(EVIDENCE, "tests", "unit:tests")],
-            [],
-            id="one bound by another id: V01E for the other",
+            [("V04E", ERROR, "m:system:tests")],
+            id="its step bound by another id: the other has no step",
         ),
     ],
 )
-def test_an_element_an_ambiguous_id_may_mean_is_reported_by_v01e_only(
+def test_an_element_an_ambiguous_id_may_mean_is_left_to_v01e_if_its_step_binds_none(
     steps: list[Step], expected: list[Reported]
 ) -> None:
     assert reported(UnboundElement(), context(TWO_TESTS, *steps)) == expected

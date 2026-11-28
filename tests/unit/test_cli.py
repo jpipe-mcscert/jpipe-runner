@@ -595,10 +595,12 @@ def test_a_step_bound_to_no_element_is_not_checked(
         encoding="utf-8",
     )
 
-    code, _, err = _main(capsys, "--report", "elsewhere.log", *RELEASE)
+    code, _, err = _main(capsys, "-v", "--report", "elsewhere.log", *RELEASE)
 
-    # The step is meant for another model: it is left out of this run, which passes.
+    # The step is meant for another model: it is left out of this run, which passes, and -v
+    # says so once, though the check of the outputs binds the steps too.
     assert code == ExitCode.OK, err
+    assert err.count("steps.elsewhere: 'other:e' designates no element of 'release': left out") == 1
 
 
 def test_an_output_outside_the_root_is_not_taken_for_a_glob_s(

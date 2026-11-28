@@ -11,6 +11,7 @@ from importlib.metadata import PackageNotFoundError, version
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
+    from jpipe_runner.diagnostics import DeclarationError
     from jpipe_runner.observables import Context, Env, File, JsonValue, Observable, Sighting
     from jpipe_runner.outcomes import Fail, Outcome, Pass, Skip
     from jpipe_runner.steps import Produced, conclusion, evidence, strategy, sub_conclusion
@@ -22,6 +23,7 @@ except PackageNotFoundError:  # running from a source tree that was never instal
 
 _PUBLIC = {
     "Context": "observables",
+    "DeclarationError": "diagnostics",
     "Env": "observables",
     "Fail": "outcomes",
     "File": "observables",
@@ -40,6 +42,7 @@ _PUBLIC = {
 
 __all__ = [
     "Context",
+    "DeclarationError",
     "Env",
     "Fail",
     "File",

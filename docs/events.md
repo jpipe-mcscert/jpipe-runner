@@ -193,7 +193,7 @@ followed by the source, as `source.observed` names it, such as `artifact mock/ju
 
 Every element that supports this one passed, and its step is about to be called. The files
 it observes are observed first: if one cannot be reached, the step is not called, and the
-element fails with `R01E`. An element decided without its step, because it is not bound
+element fails with `R01E`, or `R06E` when an observable of the step library is broken. An element decided without its step, because it is not bound
 or because an element it depends on did not pass, does not start.
 
 | Field | Type | |
@@ -207,7 +207,8 @@ a JSON file, an environment variable, or what an observable of the step library 
 One is written for each source the step declares, in the order it declares them, once
 they are all observed and before the step is called: a program can mark each source as the
 diagram does, ✔ or ⚠, while a slow step runs. If one is not reachable, the step is not
-called, and the element is decided next, failed with `R01E`. The element's
+called, and the element is decided next, failed with `R01E`, or `R06E` when an observable
+of the step library is broken. The element's
 `element.decided` holds what was observed, as the report will write it.
 
 | Field | Type | |

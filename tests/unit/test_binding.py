@@ -3,7 +3,6 @@
 The rule's general properties are tested in test_binding_properties.py.
 """
 
-import logging
 from collections.abc import Callable
 
 import pytest
@@ -181,21 +180,16 @@ def test_several_ids_of_a_step_may_designate_its_element() -> None:
     )
 
 
-def test_an_id_that_designates_no_element_is_left_out_and_logged(
-    caplog: pytest.LogCaptureFixture,
-) -> None:
+def test_an_id_that_designates_no_element_is_left_out() -> None:
     @evidence("other:e_check")
     def elsewhere() -> Outcome:
         return Pass()
 
-    with caplog.at_level(logging.INFO, logger="jpipe_runner.binding"):
-        table = BindingTable(justification(METRIC), registry(elsewhere))
+    table = BindingTable(justification(METRIC), registry(elsewhere))
 
     assert codes(table) == []
     assert table.bindings == ()
-    assert caplog.messages == [
-        f"{declared(elsewhere).name}: 'other:e_check' designates no element of 'rigor': left out"
-    ]
+    assert table.left_out == ((declared(elsewhere), "other:e_check"),)
 
 
 def test_a_step_with_one_unknown_id_still_binds_by_the_others() -> None:
@@ -206,6 +200,7 @@ def test_a_step_with_one_unknown_id_still_binds_by_the_others() -> None:
     table = BindingTable(justification(METRIC), registry(shared))
     assert codes(table) == []
     assert table.step_for(METRIC.id) == declared(shared)
+    assert table.left_out == ((declared(shared), "other:e_metric"),)
 
 
 def test_an_ambiguous_id_is_v01e() -> None:
@@ -323,14 +318,23 @@ def test_the_elements_of_a_conflict_are_contested_and_unbound() -> None:
     assert len(table) == 0
 
 
-def test_the_elements_an_ambiguous_id_designates_are_contested_unless_bound() -> None:
+def test_the_elements_an_ambiguous_id_designates_are_contested_if_its_step_binds_none() -> None:
     unit, system = evidence_element("rigor:unit:e"), evidence_element("rigor:system:e")
 
-    @evidence("e", "unit:e")
+    @evidence("e")
     def tests() -> Outcome:
         return Pass()
 
-    table = BindingTable(justification(unit, system), registry(tests))
-    assert codes(table) == [(AMBIGUOUS_BINDING, None)]
-    assert table.contested == {"rigor:system:e"}
-    assert table.step_for(unit.id) == declared(tests)
+    @evidence("e", "unit:e")
+    def unit_tests() -> Outcome:
+        return Pass()
+
+    unbound = BindingTable(justification(unit, system), registry(tests))
+    assert codes(unbound) == [(AMBIGUOUS_BINDING, None)]
+    assert unbound.contested == {"rigor:unit:e", "rigor:system:e"}
+
+    # Bound by its other id, the step had a redundant id: the other element has no step.
+    bound = BindingTable(justification(unit, system), registry(unit_tests))
+    assert codes(bound) == [(AMBIGUOUS_BINDING, None)]
+    assert bound.contested == frozenset()
+    assert bound.step_for(unit.id) == declared(unit_tests)

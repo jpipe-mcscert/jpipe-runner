@@ -76,8 +76,9 @@ This amends [ADR-0007](0007-binding-resolution.md), whose `JP015` was an error.
 ### Confirmation
 
 - `tests/unit/test_binding.py` checks that an id that designates no element is no
-  diagnostic, and is logged, and that the step's other ids still bind it.
-- `tests/unit/test_cli.py` checks that a run with a step for another model passes.
+  diagnostic, but is listed as left out, and that the step's other ids still bind it.
+- `tests/unit/test_cli.py` checks that a run with a step for another model passes, and
+  that `-v` logs the step once.
 - The rule tests of `V08E` and `V09E` check that only a `by` is reported.
 
 ## Pros and Cons of the Options
