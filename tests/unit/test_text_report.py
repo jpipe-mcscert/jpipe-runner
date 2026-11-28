@@ -155,13 +155,13 @@ def test_a_long_label_pushes_its_id() -> None:
 
 
 def test_diagnostics_come_before_the_summary_each_with_its_fix() -> None:
-    warning = Diagnostic("JP024", Severity.WARNING, "dropped", element="e1", fix="Declare it.")
+    warning = Diagnostic("R05W", Severity.WARNING, "dropped", element="e1", fix="Declare it.")
     passed = _element("e1", EVIDENCE, "Tests pass", status=Status.PASS)
 
     text = render(RunReport("m", Verdict.PASS, (passed,), (warning,)), colour=True)
 
     assert text.endswith(
-        "\033[33mJP024 warning [e1]: dropped\033[0m\n"
+        "\033[33mR05W warning [e1]: dropped\033[0m\n"
         "  fix: Declare it.\n"
         "\n"
         "1 element (1 passed)\n"
@@ -171,7 +171,7 @@ def test_diagnostics_come_before_the_summary_each_with_its_fix() -> None:
 
 
 def test_a_run_in_which_nothing_ran_shows_only_its_diagnostics() -> None:
-    problem = Diagnostic("JP005", Severity.ERROR, "no step", element="s")
+    problem = Diagnostic("V04E", Severity.ERROR, "no step", element="s")
     not_run = _element("s", STRATEGY, "Gates", step=None)
 
     text = render(RunReport("m", Verdict.INVALID, (not_run,), (problem, problem), strict=True))
@@ -179,8 +179,8 @@ def test_a_run_in_which_nothing_ran_shows_only_its_diagnostics() -> None:
     assert text == (
         "Justification: m\n"
         "\n"
-        "JP005 error [s]: no step\n"
-        "JP005 error [s]: no step\n"
+        "V04E error [s]: no step\n"
+        "V04E error [s]: no step\n"
         "\n"
         "2 diagnostics (2 errors)\n"
         "strict: warnings count as errors\n"
@@ -197,10 +197,10 @@ def test_a_dry_run_says_that_no_step_was_called() -> None:
 
 
 def test_a_refused_model_has_no_header() -> None:
-    problem = Diagnostic("JP001", Severity.ERROR, "not JSON")
+    problem = Diagnostic("L01E", Severity.ERROR, "not JSON")
 
     assert render(RunReport(None, Verdict.INVALID, diagnostics=(problem,))) == (
-        "JP001 error: not JSON\n\n1 diagnostic (1 error)\nverdict: invalid (nothing ran)\n"
+        "L01E error: not JSON\n\n1 diagnostic (1 error)\nverdict: invalid (nothing ran)\n"
     )
 
 
@@ -216,7 +216,7 @@ def _raised_from() -> BaseException:
 
 def test_an_exception_is_shown_with_its_traceback_and_cause() -> None:
     trace = user_traceback(_raised_from())
-    raised = Diagnostic("JP022", Severity.ERROR, "the step raised", element="e1", traceback=trace)
+    raised = Diagnostic("R02E", Severity.ERROR, "the step raised", element="e1", traceback=trace)
 
     text = render(RunReport(None, Verdict.FAIL, diagnostics=(raised,), root=HERE))
 

@@ -48,11 +48,11 @@ def all_release_gates_pass(tests_pass: bool) -> Outcome:
 ```
 
 - **Evidence and strategies must be implemented.** Each one in the model needs a step;
-  validation reports a missing one (`JP005`).
+  validation reports a missing one (`V04E`).
 - **Evidence observes artifacts** (see [Observing artifacts](#observing-artifacts)) **and
   reports what it observed**, as values that another step consumes, so that the strategy
   above it judges the facts and not only a verdict. An evidence that observes nothing
-  (`JP018`), or whose values no step consumes (`JP012`), is an error.
+  (`V07E`), or whose values no step consumes (`V10E`), is an error.
 - **Conclusions and sub-conclusions are optional.** An unbound one takes its status from
   what supports it. Bind one only to check something more about the claim itself; when
   bound, it runs like any other step.
@@ -77,9 +77,9 @@ the runner then calls the wrapper.
 
 ### Mistakes caught when the library is imported
 
-A declaration that cannot be right raises a `TypeError` when the module is imported, before
-any model is read. The runner reports it as `JP020`, at the line of the declaration, with
-every other library that failed to import, and runs nothing:
+A declaration that cannot be right raises a `DeclarationError`, a `TypeError` that
+`jpipe_runner` exports, when the module is imported, before any model is read. The runner reports it as `I03E`, at the line
+of the declaration, with every other library that failed to import, and runs nothing:
 
 | Mistake | Message |
 |---|---|
@@ -115,7 +115,7 @@ def the_gates_pass(tests_pass: bool, changelog_ok: bool) -> Outcome:
 Validation reads the function's bytecode, and warns:
 
 ```
-JP027 warning [release:s]: steps.the_gates_pass never reads 'changelog_ok', which it consumes: the argument claims a dependency the step does not have
+V16W warning [release:s]: steps.the_gates_pass never reads 'changelog_ok', which it consumes: the argument claims a dependency the step does not have
   fix: Read it in the step, or remove it from consumes and from the function's parameters.
 ```
 
@@ -165,9 +165,9 @@ def every_module_has_a_report(reports: list[Path], sources: list[Path]) -> Outco
   the library must work on every machine. A `..` after a wildcard is refused.
 - **An observed artifact is never optional.** When the steps run, an artifact that is not
   there or cannot be read, or a glob that matches nothing, fails the evidence without
-  calling it (`JP019`). A check that a file is *absent* does not declare it.
+  calling it (`R01E`). A check that a file is *absent* does not declare it.
 - **Every evidence observes something.** One that observes nothing checks nothing in the
-  world, and is an error (`JP018`): a placeholder that returns `Pass()` is fake evidence.
+  world, and is an error (`V07E`): a placeholder that returns `Pass()` is fake evidence.
 - **Only evidence observes.** A strategy that needs a file has an evidence inside it:
   split it into an evidence that reads the file, and the strategy that judges what it
   produced.
@@ -250,11 +250,11 @@ parameter. The verdict and the values travelled separately, there was no way to 
 cannot judge", and a failure carried no reason. An outcome carries all three in one value
 ([ADR-0005](adr/0005-outcomes-as-return-values.md)).
 
-A step that still returns a boolean, or nothing, is reported with `JP017`, and told what to
+A step that still returns a boolean, or nothing, is reported with `R03E`, and told what to
 return instead:
 
 ```
-JP017 error [release:e1]: the step returned True, which is not an outcome
+R03E error [release:e1]: the step returned True, which is not an outcome
   fix: Return Pass() instead of True.
 ```
 
@@ -279,7 +279,7 @@ order that depends only on the model
   exist. A check meant to be optional should pass with what it found, rather than skip.
 - **A conclusion or sub-conclusion without a step** passes when what supports it passes.
   One that has a step runs after everything below it, even a step written for an evidence
-  that composition turned into a sub-conclusion (a cross-check, `JP008`).
+  that composition turned into a sub-conclusion (a cross-check, `V06W`).
 - **The justification fails** if an element failed, **is skipped** if none failed and one
   was skipped, and **passes** when every element passed.
 
@@ -295,7 +295,7 @@ none of its steps relies on that order, or on the process being its own:
 - **A step writes nothing another step observes.** Only an evidence observes, and nothing
   supports an evidence, so no argument can say that one evidence runs after the step that
   writes its file: run together, it may read the file before it is written, or half
-  written, and fail with `JP019` or record the wrong hash. Build the file before the run, as
+  written, and fail with `R01E` or record the wrong hash. Build the file before the run, as
   the job that runs `jpipe-runner` does, or let one evidence both write and check it, and
   produce what it found as a value.
 - **A step changes nothing the process shares**: not the working directory (`os.chdir`),
@@ -322,11 +322,11 @@ broken step. What the element supports is skipped.
 
 | Code | The step | |
 |---|---|---|
-| `JP022` | raised an exception | fails; the traceback, from the step's own code, is kept |
-| `JP017` | returned something that is not an outcome, such as `True` | fails |
-| `JP019` | observes an artifact that cannot be reached | fails, without being called |
-| `JP023` | returned `Pass` without a value it declares in `produces` | fails; nothing it returned is kept |
-| `JP024` | returned `Pass` with a value it does not declare | a warning: the value is dropped |
+| `R02E` | raised an exception | fails; the traceback, from the step's own code, is kept |
+| `R03E` | returned something that is not an outcome, such as `True` | fails |
+| `R01E` | observes an artifact that cannot be reached | fails, without being called |
+| `R04E` | returned `Pass` without a value it declares in `produces` | fails; nothing it returned is kept |
+| `R05W` | returned `Pass` with a value it does not declare | a warning: the value is dropped |
 
 Raise only for what is broken. When the check does not hold, return `Fail(reason)`: an
 exception says the step itself could not do its job.
@@ -357,7 +357,7 @@ def every_test_passed(failures: int, tests: int) -> Outcome:
 The evidence fails, and the strategy, which could not be given `tests`, is skipped:
 
 ```
-JP023 error [release:e1]: steps.the_test_suite_ran returned Pass without 'tests', which it declares it produces
+R04E error [release:e1]: steps.the_test_suite_ran returned Pass without 'tests', which it declares it produces
   fix: Return Pass(tests=...), or remove 'tests' from produces=[...].
 ```
 
@@ -384,7 +384,7 @@ For an element `rigor:r17:e_metric`:
 
 An exact match always wins: if another element's id is exactly `e_metric`, then
 `e_metric` designates that one. A tail shared by two elements designates neither, and is
-reported (`JP006`): use a longer id.
+reported (`V01E`): use a longer id.
 
 ### One element, one function
 
@@ -392,9 +392,15 @@ Binding is one to one, and every problem is reported at once:
 
 | Code | Problem |
 |---|---|
-| `JP015` | an id designates no element, so the function would never run |
-| `JP006` | an id designates several elements |
-| `JP007` | an element is implemented by several functions, or a function's ids designate several elements |
+| `V01E` | an id designates several elements |
+| `V02E` | an element is implemented by several functions |
+| `V03E` | a function's ids designate several elements |
+
+An id that designates no element is not a problem: one step library may serve several
+models, and a step none of whose ids designates an element of the model is left out of
+the run ([ADR-0041](adr/0041-a-step-library-may-implement-more-than-the-model.md)). `-v`
+logs each such id. A typo in the id of an evidence or a strategy is still found, as the
+element left without a step (`V04E`).
 
 A step may be given **several ids for the same element**. This is what composition
 produces: when models are merged, an element keeps the ids it had in each source, as
@@ -450,14 +456,14 @@ others, the library keeps binding:
   An `@evidence("draft:tests")` written against the draft still binds, now to an element that
   is argued in full below it. It runs after that sub-argument, as an independent
   cross-check of the same claim, and validation reports the change of kind as a warning
-  (`JP008`), not an error ([ADR-0036](adr/0036-a-step-runs-on-the-kind-it-was-written-for.md)).
+  (`V06W`), not an error ([ADR-0036](adr/0036-a-step-runs-on-the-kind-it-was-written-for.md)).
   The compiler records that the element was the evidence `draft:tests` in `draft`, among
   its origins, and only an id that designates such an origin, with the step's kind, is
   excused: `@evidence("readiness:hook")`, written against the composed model, is an error
-  (`JP016`). The origins are in the JSON of jPipe 4.0.0 and later; recompile a model
+  (`V05E`). The origins are in the JSON of jPipe 4.0.0 and later; recompile a model
   composed by an older jPipe.
 - The refinement's conclusion is aliased onto the same element. Binding both the hook's id
-  and the refinement's conclusion is two functions for one element: `JP007`.
+  and the refinement's conclusion is two functions for one element: `V02E`.
 
 The libraries of the source models then run together, in one run: see
 [Libraries written for separate models](#libraries-written-for-separate-models) for what
@@ -487,7 +493,7 @@ A step above both sub-arguments, such as the strategy `assemble` adds, sees both
 The runner does not guess which one it means, nor picks the nearer:
 
 ```
-JP025 error [readiness:assembleStrategy]: readiness_steps.both_coverages_clear_the_release_bar consumes 'coverage', which 2 of its supporters produce: 'readiness:tested:coverage', 'readiness:documented:coverage'
+V13E error [readiness:assembleStrategy]: readiness_steps.both_coverages_clear_the_release_bar consumes 'coverage', which 2 of its supporters produce: 'readiness:tested:coverage', 'readiness:documented:coverage'
   fix: Name the one it means, keeping the other entries of consumes: "coverage": Produced("coverage", by="readiness:tested:coverage").
 ```
 
@@ -522,15 +528,15 @@ The JSON report says where each parameter's value came from, in each element's `
 ([The JSON report](report-schema.md#elements)), and the diagram draws one node per value,
 each linked to the steps that receive it.
 
-### Library file names must differ
+### Step library file names must differ
 
 Each library is imported as the module named after its file
 ([ADR-0020](adr/0020-importing-step-libraries.md)), so two libraries called `steps.py`
 cannot be imported in one run, even from different directories:
 
 ```
-JP021 error: 2 libraries are named 'steps': tested/steps.py, documented/steps.py
-  fix: Rename the library's file: its name, without '.py', is the name of its module.
+I01E error: 2 step libraries are named 'steps': tested/steps.py, documented/steps.py
+  fix: Rename the step library's file: its name, without '.py', is the name of its module.
 ```
 
 Name each library after its model: `tested_steps.py`, `documented_steps.py`.
@@ -543,7 +549,7 @@ source library can implement that strategy, since no source model has it, and ev
 strategy needs a step:
 
 ```
-JP005 error [readiness:assembleStrategy]: the strategy 'All release gates pass' has no step, so nothing checks it
+V04E error [readiness:assembleStrategy]: the strategy 'All release gates pass' has no step, so nothing checks it
   fix: Write its step: @strategy("readiness:assembleStrategy").
 ```
 
@@ -574,17 +580,17 @@ not the values the strategy reads. So keep the old step bound. Removing it, beca
 sub-argument now establishes the claim, leaves the strategy without its input:
 
 ```
-JP009 error [readiness:draft:gates]: draft_steps.all_release_gates_pass consumes 'tests_pass', which no step produces
+V11E error [readiness:draft:gates]: draft_steps.all_release_gates_pass consumes 'tests_pass', which no step produces
   fix: Produce 'tests_pass' in a step that supports this one.
 ```
 
 The reverse happens too. When a merged element is bound to a step from one library, a
 strategy above it from another library may ignore a value that step produces, which its
-own library could not know of. Validation warns about it (`JP013`). Consume the value if
+own library could not know of. Validation warns about it (`V15W`). Consume the value if
 the strategy should judge it; otherwise, the warning changes nothing:
 
 ```
-JP013 warning [release:argued:docs]: argued_steps.the_changelog_and_api_docs_are_current ignores 'code_tested', which its supporter 'release:unified_0' produces
+V15W warning [release:argued:docs]: argued_steps.the_changelog_and_api_docs_are_current ignores 'code_tested', which its supporter 'release:unified_0' produces
   fix: Consume 'code_tested' in this strategy.
 ```
 
@@ -594,19 +600,19 @@ Before running any step, the runner checks the library against the model, and re
 every problem at once. An error stops the run: no step executes. A warning is reported,
 and the run continues. [`rules.md`](rules.md) describes every check; in short:
 
-- every evidence and every strategy has a step (`JP005`), and ids bind one to one
-  (`JP006`, `JP007`, `JP015`);
-- a step's decorator is its element's kind (`JP016`), unless composition changed the
-  element's kind and the step was written for the element it came from (`JP008`, a
+- every evidence and every strategy has a step (`V04E`), and ids bind one to one
+  (`V01E`, `V02E`, `V03E`);
+- a step's decorator is its element's kind (`V05E`), unless composition changed the
+  element's kind and the step was written for the element it came from (`V06W`, a
   warning);
 - every consumed variable is produced by a step that supports its consumer, directly or
-  not (`JP009`, `JP014`): a step runs only after its supporters pass, so a value from
-  another branch might never exist; and by one only (`JP025`), unless the step names the
+  not (`V11E`, `V12E`): a step runs only after its supporters pass, so a value from
+  another branch might never exist; and by one only (`V13E`), unless the step names the
   part of the argument it comes from, with `Produced(variable, by=id)`;
-- an evidence produces a value another step consumes (`JP012`); a strategy consumes what
-  its supporters produce for other steps (`JP013`, a warning), and a produced value is
-  consumed somewhere (`JP011`, a warning);
-- a step reads every value it consumes and every artifact it observes (`JP027`, a
+- an evidence produces a value another step consumes (`V10E`); a strategy consumes what
+  its supporters produce for other steps (`V15W`, a warning), and a produced value is
+  consumed somewhere (`V14W`, a warning);
+- a step reads every value it consumes and every artifact it observes (`V16W`, a
   warning).
 
 ## Coming from v3

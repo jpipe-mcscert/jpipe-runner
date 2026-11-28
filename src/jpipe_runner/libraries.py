@@ -10,8 +10,10 @@ runs in one process share nothing (ADR-0009).
 
 A library that cannot be imported is never skipped, nor reported as a bare traceback
 (v3, #75). Each problem becomes a diagnostic, and they are raised together in a
-``LibraryLoadError``: ``JP021`` when a library's file name cannot be its module's name,
-before anything is imported, then ``JP020`` for each library whose import raised.
+``StepLibraryLoadError``: ``I01E`` when a step library's file name cannot be its module's name,
+before anything is imported, then, for each library whose import raised, ``I03E`` when the
+authoring API refused one of its declarations (a ``DeclarationError``), and ``I02E`` for
+anything else. The import of a library stops at its first refused declaration.
 """
 
 import importlib.util
@@ -24,19 +26,26 @@ from pathlib import Path
 from traceback import TracebackException
 from types import ModuleType
 
-from jpipe_runner.diagnostics import Diagnostic, DiagnosticsError, Severity, user_traceback
+from jpipe_runner.diagnostics import (
+    DeclarationError,
+    Diagnostic,
+    DiagnosticsError,
+    Severity,
+    user_traceback,
+)
 
-LIBRARY_IMPORT_FAILED = "JP020"
-UNUSABLE_LIBRARY_NAME = "JP021"
+UNUSABLE_STEP_LIBRARY_NAME = "I01E"
+STEP_LIBRARY_IMPORT_FAILED = "I02E"
+DECLARATION_REFUSED = "I03E"
 
 _LOG = logging.getLogger(__name__)
 
-_RENAME = "Rename the library's file: its name, without '.py', is the name of its module."
+_RENAME = "Rename the step library's file: its name, without '.py', is the name of its module."
 
 
-class LibraryLoadError(DiagnosticsError):
+class StepLibraryLoadError(DiagnosticsError):
     """Step libraries that cannot be imported. It carries every problem, as diagnostics:
-    the ``JP020`` of a library whose import raised carries its traceback."""
+    the ``I02E`` or ``I03E`` of a step library whose import raised carries its traceback."""
 
 
 @contextmanager
@@ -46,7 +55,7 @@ def imported(
     """The modules of ``libraries``, imported with ``python_path`` first on ``sys.path``.
 
     Raises ``FileNotFoundError`` if a library is not a file, ``NotADirectoryError`` if a
-    ``python_path`` entry is not a directory, and ``LibraryLoadError`` if a library cannot
+    ``python_path`` entry is not a directory, and ``StepLibraryLoadError`` if a library cannot
     be imported. A library given twice is imported once.
     """
     files = list(dict.fromkeys(Path(library) for library in libraries))
@@ -62,7 +71,7 @@ def imported(
     sys.path[:0] = [str(entry) for entry in entries]
     try:
         if problems := list(_unusable_names(files)):
-            raise LibraryLoadError(problems)
+            raise StepLibraryLoadError(problems)
         yield _import_all(files)
     finally:
         sys.path[:] = saved_path
@@ -79,29 +88,43 @@ def _unusable_names(files: list[Path]) -> Iterator[Diagnostic]:
             yield _unusable(f"{same[0]}: {name!r} is not a Python identifier")
         elif len(same) > 1:
             paths = ", ".join(map(str, same))
-            yield _unusable(f"{len(same)} libraries are named {name!r}: {paths}")
+            yield _unusable(f"{len(same)} step libraries are named {name!r}: {paths}")
         elif (other := _other_module(name, same[0])) is not None:
             yield _unusable(f"{same[0]}: {name!r} is already the name of {other}")
 
 
 def _other_module(name: str, file: Path) -> str | None:
-    """What else ``name`` designates as a module, if anything but ``file``."""
-    if name in sys.modules:
-        return f"the module {sys.modules[name]!r}, already imported"
+    """What else ``name`` designates as a module, if anything but ``file``: ``a module,
+    at <its file>``, ``a package, at <its directory>``, or ``a built-in module``."""
+    if (module := sys.modules.get(name)) is not None:
+        return _described(getattr(module, "__file__", None), getattr(module, "__path__", None))
     spec = importlib.util.find_spec(name)
     if spec is None:
         return None
-    if spec.origin is not None and Path(spec.origin).resolve() == file.resolve():
+    # The origin of a built-in or frozen module is a word ('built-in'), not a file.
+    origin = spec.origin if spec.has_location else None
+    if origin is not None and Path(origin).resolve() == file.resolve():
         return None
-    return f"the module at {spec.origin or 'a package directory'}"
+    return _described(origin, spec.submodule_search_locations)
+
+
+def _described(origin: str | None, locations: Iterable[str] | None) -> str:
+    """A module, from its file (``None`` if it has none) and, for a package, the
+    directories its modules are found in."""
+    if locations is not None:
+        where = Path(origin).parent if origin is not None else next(iter(locations), None)
+        return "a package" + (f", at {where}" if where is not None else "")
+    if origin is not None:
+        return f"a module, at {origin}"
+    return "a built-in module"
 
 
 def _unusable(message: str) -> Diagnostic:
-    return Diagnostic(UNUSABLE_LIBRARY_NAME, Severity.ERROR, message, fix=_RENAME)
+    return Diagnostic(UNUSABLE_STEP_LIBRARY_NAME, Severity.ERROR, message, fix=_RENAME)
 
 
 def _import_all(files: list[Path]) -> tuple[ModuleType, ...]:
-    """Import every library, in order. Raises ``LibraryLoadError`` if any raised."""
+    """Import every library, in order. Raises ``StepLibraryLoadError`` if any raised."""
     modules: list[ModuleType] = []
     problems: list[Diagnostic] = []
     for file in files:
@@ -112,7 +135,7 @@ def _import_all(files: list[Path]) -> tuple[ModuleType, ...]:
         except (Exception, SystemExit) as error:  # NOSONAR
             problems.append(_import_failed(file, error, user_traceback(error)))
     if problems:
-        raise LibraryLoadError(problems)
+        raise StepLibraryLoadError(problems)
     return tuple(modules)
 
 
@@ -143,13 +166,17 @@ def _import_failed(file: Path, error: BaseException, trace: TracebackException) 
     # A SyntaxError names its file and line itself; anything else is located at the
     # deepest frame of the library's code, which is where the author can act. Where comes
     # before the exception's own message, which may end a sentence.
+    if isinstance(error, DeclarationError):
+        return Diagnostic(
+            DECLARATION_REFUSED,
+            Severity.ERROR,
+            # The message of a DeclarationError says what the declaration should be.
+            f"{file}{_where(file, trace)} declares what the authoring API refuses: {error}",
+            traceback=trace,
+        )
     raised = type(error).__name__
-    if trace.stack and not isinstance(error, SyntaxError):
-        frame = trace.stack[-1]
-        if Path(frame.filename) == file.resolve():
-            raised += f" at line {frame.lineno}"
-        else:
-            raised += f" at {frame.filename}, line {frame.lineno}"
+    if not isinstance(error, SyntaxError):
+        raised += _where(file, trace)
     message = str(error)
     fix = None
     if isinstance(error, ModuleNotFoundError):
@@ -158,12 +185,25 @@ def _import_failed(file: Path, error: BaseException, trace: TracebackException) 
             "or pass the directory that holds it as a python path."
         )
     return Diagnostic(
-        LIBRARY_IMPORT_FAILED,
+        STEP_LIBRARY_IMPORT_FAILED,
         Severity.ERROR,
         f"{file} cannot be imported: {raised}" + (f": {message}" if message else ""),
         fix=fix,
         traceback=trace,
     )
+
+
+def _where(file: Path, trace: TracebackException) -> str:
+    """Where ``trace`` ends, in the library's code: `` at line n`` in ``file`` itself. Code
+    Python generates, such as a dataclass's ``__init__`` (``<string>``), is nowhere the
+    author can act, so its frames are passed over."""
+    frames = [frame for frame in trace.stack if not frame.filename.startswith("<")]
+    if not frames:
+        return ""
+    frame = frames[-1]
+    if Path(frame.filename) == file.resolve():
+        return f" at line {frame.lineno}"
+    return f" at {frame.filename}, line {frame.lineno}"
 
 
 def _forget(added: set[str], libraries: set[str], entries: list[Path]) -> None:

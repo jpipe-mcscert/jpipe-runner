@@ -334,7 +334,7 @@ def test_a_report_is_read_back(tmp_path: Path) -> None:
     [
         pytest.param("not json", id="not JSON"),
         pytest.param("[]", id="not an object"),
-        pytest.param('{"schema_version": "3.0"}', id="a later major version"),
+        pytest.param('{"schema_version": "9.0"}', id="a later major version"),
         pytest.param('{"schema_version": "1.0"}', id="not a report"),
     ],
 )
@@ -399,6 +399,19 @@ def test_a_report_of_version_1_is_read_with_the_dataflow_field_2_0_removed(
     path.write_text(json.dumps(document), encoding="utf-8")
 
     assert read(path)["diagram"] == "m.svg"
+
+
+def test_a_report_of_version_2_is_read_with_the_codes_before_3_0(tmp_path: Path) -> None:
+    document = json.loads(json_report.dumps(RunReport("m", Verdict.PASS)))
+    former = {"code": "JP024", "severity": "warning", "element": None, "message": "dropped"}
+    document |= {
+        "schema_version": "2.1",
+        "diagnostics": [former | {"fix": None, "traceback": None}],
+    }
+    path = tmp_path / "report.json"
+    path.write_text(json.dumps(document), encoding="utf-8")
+
+    assert read(path)["diagnostics"][0]["code"] == "JP024"
 
 
 def test_a_report_of_an_earlier_minor_version_is_read_without_the_fields_added_since(

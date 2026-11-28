@@ -1,5 +1,5 @@
 {
-  "schema_version": "2.1",
+  "schema_version": "3.0",
   "justification": "readiness",
   "verdict": "pass",
   "strict": false,
@@ -288,7 +288,7 @@
       "bound_by": [
         "readiness:assembleStrategy"
       ],
-      "library_sha256": "a5758ebf62b8af940626db623363cef24db6eca1b943ab99dcf413ffa462208b",
+      "library_sha256": "f6df1a437b5ed708eb4c222464eebf90a2d8b7981d20e89c9b160db0b887833e",
       "observes": [],
       "sources": [],
       "consumes": [

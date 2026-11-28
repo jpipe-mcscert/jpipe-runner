@@ -1,5 +1,5 @@
 {
-  "schema_version": "2.1",
+  "schema_version": "3.0",
   "justification": "self_dependency",
   "verdict": "invalid",
   "strict": false,
@@ -126,7 +126,7 @@
   ],
   "diagnostics": [
     {
-      "code": "JP014",
+      "code": "V12E",
       "severity": "error",
       "element": "S1",
       "message": "steps.function_a consumes 'var_a', produced by 'S1', which does not support it",

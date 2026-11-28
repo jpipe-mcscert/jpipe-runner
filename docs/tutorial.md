@@ -308,7 +308,7 @@ Justification: readiness
   ✔ Strategy        All release gates pass                    # readiness:draft:gates
   ✔ Conclusion      Version 2.0 is ready to ship              # readiness:draft:ready
 
-JP008 warning [readiness:hook]: draft_steps.the_test_suite_passes is declared as evidence, for 'draft:tests' in 'draft', which composition made the sub-conclusion 'readiness:hook': it runs as a cross-check of the argument below it
+V06W warning [readiness:hook]: draft_steps.the_test_suite_passes is declared as evidence, for 'draft:tests' in 'draft', which composition made the sub-conclusion 'readiness:hook': it runs as a cross-check of the argument below it
   fix: Nothing to do for a cross-check. If the library serves only the composed model, declare the step with @sub_conclusion.
 
 9 elements (9 passed)
@@ -330,7 +330,7 @@ Three things happened:
   old ids. The draft's function for "the test suite passes" binds to it, through its alias.
 - **That function now runs as a cross-check.** It was written for an evidence, and is bound
   to a sub-conclusion argued in full below it. The runner calls it after that argument,
-  and only if it passed, and says so with a warning (`JP008`) rather than an error.
+  and only if it passed, and says so with a warning (`V06W`) rather than an error.
 
 [Libraries written for separate models](authoring.md#libraries-written-for-separate-models)
 says what such libraries need when they run together, and

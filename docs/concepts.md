@@ -100,7 +100,7 @@ See [Returning an outcome](authoring.md#returning-an-outcome).
 A step written for an evidence or a conclusion and bound, after
 [composition](#composition), to the sub-conclusion composition made of it, which is argued
 in full below it. It runs after that argument, and only if it
-passed, as an independent check of the same claim; validation points it out with `JP008`.
+passed, as an independent check of the same claim; validation points it out with `V06W`.
 
 ## A run
 
@@ -118,11 +118,13 @@ consumer. Every problem is reported at once. [`rules.md`](rules.md) describes ea
 
 ### Diagnostic
 
-A problem the runner reports, with a code, `JPnnn`, that never changes meaning; a severity;
-the element it is about, if any; a message; and, where there is something specific to do, a
-fix. An **error** stops the run, or fails the element it is about; a **warning** changes
+A problem the runner reports, with a code that never changes meaning; a severity; the
+element it is about, if any; a message; and, where there is something specific to do, a
+fix. A code, such as `V04E`, gives the phase that reports it (`L` loading the model, `I`
+importing the step libraries, `V` validation, `R` running a step), a number, and the
+severity it is declared with (`E` error, `W` warning). An **error** stops the run, or fails the element it is about; a **warning** changes
 nothing else. A strict run (`--strict`) counts validation's warnings as errors, and only
-those: a warning reported while the steps run, such as `JP024`, stays a warning.
+those: a warning reported while the steps run, such as `R05W`, stays a warning.
 [`rules.md`](rules.md) lists every code.
 
 ### Status

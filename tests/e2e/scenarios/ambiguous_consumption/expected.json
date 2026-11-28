@@ -1,5 +1,5 @@
 {
-  "schema_version": "2.1",
+  "schema_version": "3.0",
   "justification": "readiness",
   "verdict": "invalid",
   "strict": false,
@@ -214,7 +214,7 @@
       "bound_by": [
         "readiness:assembleStrategy"
       ],
-      "library_sha256": "604f20a88bce3258ff3170bae707e766b05ac62e5934b82a3abe0f30b3fe518a",
+      "library_sha256": "05eab74cc3a3b9edde5400d2feab20169fff81366e57649fdedccbc871a1b8eb",
       "observes": [],
       "sources": [],
       "consumes": [
@@ -257,7 +257,7 @@
   ],
   "diagnostics": [
     {
-      "code": "JP025",
+      "code": "V13E",
       "severity": "error",
       "element": "readiness:assembleStrategy",
       "message": "readiness_steps.both_coverages_clear_the_release_bar consumes 'coverage', which 2 of its supporters produce: 'readiness:tested:coverage', 'readiness:documented:coverage'",

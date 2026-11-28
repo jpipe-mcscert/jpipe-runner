@@ -18,7 +18,7 @@ instead.
 
 ## Versioning
 
-`schema_version` is the first field, `"2.1"`. Within a major version, a minor version only
+`schema_version` is the first field, `"3.0"`. Within a major version, a minor version only
 adds optional fields: **ignore the fields you do not know**, and do not count on one that
 an earlier minor version lacks. Renaming or removing a field, or changing what one means,
 is a new major version.
@@ -28,10 +28,13 @@ is a new major version.
 | 1.0 | 4.0.0 | |
 | 2.0 | 4.1.0 | added an element's `sources`, `inputs` and `observations`, and `declared`, `value` and `read` on each of its [artifacts](#artifacts); removed `dataflow`, as the runner draws one diagram, the dataflow, whose path is `diagram` |
 | 2.1 | 4.5.0 | added `selection`, an element's `reused` and `library_sha256`, and a produced value's `type` when JSON reads it back as another, for [incremental runs](#incremental-runs) |
+| 3.0 | 4.6.0 | a diagnostic's `code` says its phase and its severity, such as `V04E`, instead of `JPnnn`: [`rules.md`](rules.md#codes-before-460) gives the codes that replaced each |
 
-`jpipe-runner impact` and `jpipe-runner status` read a report of version 1.x as well: the
-one field 2.0 removed is one they never read, so a report saved by an earlier runner, such
-as a baseline, still works.
+`jpipe-runner impact` and `jpipe-runner status` read a report of version 1.x or 2.x as
+well: the one field 2.0 removed, and the codes 3.0 changed, are ones they never read, so a
+report saved by an earlier runner still works. An [incremental run](#incremental-runs)
+does not reuse one: it would replay its diagnostics, with the former codes, so every
+element runs again, and its `selection` says why.
 
 The schema is strict: it lists every field the runner writes, so the runner cannot add one
 without documenting it.
@@ -67,7 +70,7 @@ committed, compared with `diff`, or archived with the artifacts it lists.
 
 | Field | Type | |
 |---|---|---|
-| `schema_version` | string | `"2.1"` |
+| `schema_version` | string | `"3.0"` |
 | `justification` | string or null | the justification's name; null if the model was refused before it could be read |
 | `verdict` | `pass`, `fail`, `skip`, `invalid` or `valid` | `fail` if an element failed; `skip` if none failed and one was skipped; `pass` if every element passed; `invalid` if nothing ran; `valid` if a dry run found nothing wrong |
 | `strict` | boolean | whether the run was strict: validation counted warnings as errors, and the command line failed a skipped verdict (`--strict`) |
@@ -83,8 +86,8 @@ When nothing ran, the verdict is `invalid` and the diagnostics say why:
 
 | What stopped the run | `justification` | `elements` | Codes |
 |---|---|---|---|
-| the model was refused | null | empty | `JP001` to `JP004` |
-| a step library could not be imported | the name | every element, unbound, `status` null | `JP020`, `JP021` |
+| the model was refused | null | empty | `L01E` to `L04E`, `L06E` |
+| a step library could not be imported | the name | every element, unbound, `status` null | `I01E` to `I03E` |
 | validation reported an error | the name | every element, with its step, `status` null | see [`rules.md`](rules.md) |
 
 **A dry run** validates the step library and calls no step. When validation reports no
@@ -166,8 +169,8 @@ Each file an evidence observed, recorded just before its step was called
 | `size` | integer or null | its size in bytes; null if unreachable |
 | `read` | object | `sha256` and `size`, as above, of a file that was read and is unreachable all the same, because what was observed in it was not found, such as a JSON Pointer that designates nothing; absent otherwise |
 
-An unreachable artifact is listed, and the report's diagnostics include its `JP019`, about
-that element. `jpipe-runner status` compares a file that has a `read` as it compares a
+An unreachable artifact is listed, and the report's diagnostics include its `R01E`, or its
+`R06E` when an observable of the step library is broken, about that element. `jpipe-runner status` compares a file that has a `read` as it compares a
 reachable one, by its SHA-256. A glob that matched nothing is listed once, under its pattern: its `path` is its
 `declared`. A file that several of the `sources` designate is listed once under each. An element whose step was not
 called observed nothing, and its `artifacts` is empty; what its step would have observed
@@ -198,12 +201,12 @@ that is neither a file nor a variable, and says that a new run is needed.
 
 | Field | Type | |
 |---|---|---|
-| `code` | string | `JPnnn`, which never changes meaning: [`rules.md`](rules.md) lists them all |
+| `code` | string | `PnnS`, which never changes meaning: its phase (`L`, `I`, `V` or `R`), its number, and the severity it is declared with (`E` or `W`), which a strict run may raise. [`rules.md`](rules.md) lists them all |
 | `severity` | `error`, `warning` or `info` | no code reports `info` yet: it is reserved |
 | `element` | string or null | the id of the element it is about, if it is about one |
 | `message` | string | written for people: it may be reworded in any release |
 | `fix` | string or null | what to do about it |
-| `traceback` | object or null | the exception behind a `JP022` (a step raised) or a `JP020` (a library failed to import) |
+| `traceback` | object or null | the exception behind an `R02E` (a step raised), an `I02E` (a library failed to import) or an `I03E` (a declaration the authoring API refused) |
 
 Validation's diagnostics come first, warnings included, then those of each element, in
 topological order, whatever the number of jobs. A strict run reports validation's warnings as errors, and says so in `strict`.
@@ -234,7 +237,7 @@ failures:
 
 ```json
 {
-  "schema_version": "2.1",
+  "schema_version": "3.0",
   "justification": "release",
   "verdict": "fail",
   "strict": false,
@@ -411,7 +414,7 @@ A step that raises (the `exception_handling` scenario):
 
 ```json
 {
-  "schema_version": "2.1",
+  "schema_version": "3.0",
   "justification": "error_prone",
   "verdict": "fail",
   "strict": false,
@@ -491,7 +494,7 @@ A step that raises (the `exception_handling` scenario):
   ],
   "diagnostics": [
     {
-      "code": "JP022",
+      "code": "R02E",
       "severity": "error",
       "element": "S1",
       "message": "the step raised ZeroDivisionError at steps.py, line 17: division by zero",
@@ -520,7 +523,7 @@ A model the loader refuses (the `circular_dependency` scenario):
 
 ```json
 {
-  "schema_version": "2.1",
+  "schema_version": "3.0",
   "justification": null,
   "verdict": "invalid",
   "strict": false,
@@ -536,7 +539,7 @@ A model the loader refuses (the `circular_dependency` scenario):
   "elements": [],
   "diagnostics": [
     {
-      "code": "JP004",
+      "code": "L04E",
       "severity": "error",
       "element": "S1",
       "message": "the relations form a cycle: 'S1' -> 'S2' -> 'S1'",

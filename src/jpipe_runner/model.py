@@ -17,9 +17,10 @@ import networkx as nx
 
 from jpipe_runner.diagnostics import Diagnostic, DiagnosticsError, Severity
 
-DUPLICATE_ID = "JP002"
-DANGLING_RELATION = "JP003"
-CYCLE = "JP004"
+DUPLICATE_ID = "L02E"
+DANGLING_RELATION = "L03E"
+CYCLE = "L04E"
+DANGLING_TEMPLATE_CHAIN = "L05W"
 
 
 class Kind(StrEnum):
@@ -154,16 +155,16 @@ class Justification:
     by it. A model does not change once loaded.
 
     Raises ``InvalidJustificationError`` if an id is declared twice or designates two
-    elements, as an id or an alias (JP002), or if a relation names an element that does not
-    exist (JP003). The graph can represent neither: it would merge the duplicates, and
+    elements, as an id or an alias (L02E), or if a relation names an element that does not
+    exist (L03E). The graph can represent neither: it would merge the duplicates, and
     invent the missing element. Binding resolution needs an id or alias to designate one
-    element (#115). It also raises if the relations form a cycle (JP004), which the
+    element (#115). It also raises if the relations form a cycle (L04E), which the
     compiler never emits: an argument cannot support itself, and its steps would have no
     order to run in (ADR-0010).
 
     A ``template_chain`` that names an element that does not exist is not kept: only the
     diagram reads it, which then draws the argument flat, and the run does not depend on
-    it. Its unknown ids are kept instead, for validation to warn about (JP026, #177).
+    it. The model is loaded, with a warning, ``L05W``, in ``warnings`` (#177, ADR-0040).
     """
 
     def __init__(
@@ -222,6 +223,27 @@ class Justification:
         """The ids the compiler's template chain names that are not elements, in the order
         the chain names them. If there is one, the chain was not kept."""
         return self._unknown_in_template_chain
+
+    @property
+    # A variable-length tuple of diagnostics, not a record: none, or the one it found (S8495).
+    def warnings(self) -> tuple[Diagnostic, ...]:  # NOSONAR
+        """What loading the model found wrong without refusing it: a template chain that
+        names an element the model does not have (``L05W``). Validation reports them
+        first, with its own diagnostics, and a strict run counts them as errors."""
+        if not (unknown := self._unknown_in_template_chain):
+            return ()
+        names = ", ".join(map(repr, unknown))
+        which = "which is not an element" if len(unknown) == 1 else "none of which is one"
+        return (
+            Diagnostic(
+                DANGLING_TEMPLATE_CHAIN,
+                Severity.WARNING,
+                f"the template chain names {names}, {which}, so a diagram of the argument "
+                f"is drawn without its templates",
+                fix="Compile the justification again from its source; if this stays, "
+                "report it to jPipe.",
+            ),
+        )
 
     def element(self, element_id: str) -> Element:
         """The element whose own id is ``element_id``. Aliases are not looked up here."""

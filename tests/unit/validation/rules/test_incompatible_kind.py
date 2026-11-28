@@ -1,4 +1,4 @@
-"""JP016 `IncompatibleKind`: a kind that composition does not explain (ADR-0036)."""
+"""V05E `IncompatibleKind`: a kind that composition does not explain (ADR-0036)."""
 
 import pytest
 
@@ -28,61 +28,61 @@ ERROR = Severity.ERROR
         pytest.param(
             "refine",
             step(STRATEGY, "tested:suite"),
-            [("JP016", ERROR, "readiness:tested:suite")],
+            [("V05E", ERROR, "readiness:tested:suite")],
             id="a strategy step on an evidence",
         ),
         pytest.param(
             "refine",
             step(EVIDENCE, "tested:testing"),
-            [("JP016", ERROR, "readiness:tested:testing")],
+            [("V05E", ERROR, "readiness:tested:testing")],
             id="an evidence step on a strategy",
         ),
         pytest.param(
             "refine",
             step(SUB_CONCLUSION, "draft:ready"),
-            [("JP016", ERROR, "readiness:draft:ready")],
+            [("V05E", ERROR, "readiness:draft:ready")],
             id="a sub-conclusion step on the conclusion",
         ),
         pytest.param(
             "assemble",
             step(STRATEGY, "tested:tested"),
-            [("JP016", ERROR, "readiness:tested:tested")],
+            [("V05E", ERROR, "readiness:tested:tested")],
             id="a strategy step on a sub-conclusion",
         ),
         pytest.param(
             "refine",
             step(CONCLUSION, "draft:documented"),
-            [("JP016", ERROR, "readiness:draft:documented")],
+            [("V05E", ERROR, "readiness:draft:documented")],
             id="a conclusion step on an element written as a sub-conclusion",
         ),
         pytest.param(
             "refine",
             step(EVIDENCE, "readiness:hook"),
-            [("JP016", ERROR, "readiness:hook")],
+            [("V05E", ERROR, "readiness:hook")],
             id="the old kind, by the composed id",
         ),
         pytest.param(
             "chain",
             step(CONCLUSION, "mid:tested:suite"),
-            [("JP016", ERROR, "top:hook")],
+            [("V05E", ERROR, "top:hook")],
             id="the kind of an origin the step does not designate",
         ),
         pytest.param(
             "refine",
             step(EVIDENCE, "readiness:draft:tests"),
-            [("JP016", ERROR, "readiness:hook")],
+            [("V05E", ERROR, "readiness:hook")],
             id="the old kind, by an alias of the composed model",
         ),
         pytest.param(
             "assemble",
             step(CONCLUSION, "readiness:tested:tested"),
-            [("JP016", ERROR, "readiness:tested:tested")],
+            [("V05E", ERROR, "readiness:tested:tested")],
             id="the old kind, by the assembled id",
         ),
-        pytest.param("refine", step(EVIDENCE, "draft:tests"), [], id="refine: JP008"),
-        pytest.param("assemble", step(CONCLUSION, "tested:tested"), [], id="assemble: JP008"),
-        pytest.param("dominance", step(EVIDENCE, "checked:tests"), [], id="unification: JP008"),
-        pytest.param("chain", step(EVIDENCE, "tested:suite"), [], id="chained: JP008"),
+        pytest.param("refine", step(EVIDENCE, "draft:tests"), [], id="refine: V06W"),
+        pytest.param("assemble", step(CONCLUSION, "tested:tested"), [], id="assemble: V06W"),
+        pytest.param("dominance", step(EVIDENCE, "checked:tests"), [], id="unification: V06W"),
+        pytest.param("chain", step(EVIDENCE, "tested:suite"), [], id="chained: V06W"),
         pytest.param("refine", step(STRATEGY, "tested:testing"), [], id="the same kind"),
     ],
 )
@@ -133,5 +133,5 @@ def test_a_model_never_composed_excuses_nothing() -> None:
     written = model(element("c", CONCLUSION), element("s", SUB_CONCLUSION), relations=[("s", "c")])
 
     assert reported(IncompatibleKind(), context(written, step(EVIDENCE, "s"))) == [
-        ("JP016", ERROR, "s")
+        ("V05E", ERROR, "s")
     ]

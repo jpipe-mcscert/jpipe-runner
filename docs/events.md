@@ -39,7 +39,7 @@ verdict: fail
 While it ran, `run.jsonl` received one line per event:
 
 ```jsonl
-{"event": "run.started", "seq": 0, "elapsed_ms": 0, "schema_version": "1.1", "report_schema_version": "2.1", "justification": "release", "elements": ["release:e1", "release:e2", "release:s", "release:c"], "strict": false, "dry_run": false}
+{"event": "run.started", "seq": 0, "elapsed_ms": 0, "schema_version": "2.0", "report_schema_version": "3.0", "justification": "release", "elements": ["release:e1", "release:e2", "release:s", "release:c"], "strict": false, "dry_run": false}
 {"event": "validation.ended", "seq": 1, "elapsed_ms": 1, "passed": true, "diagnostics": []}
 {"event": "diagram.drawn", "seq": 2, "elapsed_ms": 71, "path": "/tmp/jpipe-runner-i7ba5753/diagram.svg"}
 {"event": "element.started", "seq": 3, "elapsed_ms": 71, "id": "release:e1"}
@@ -106,8 +106,8 @@ ends without `run.ended`, and stderr says why; so does a report that cannot be p
 
 ## Versioning
 
-`run.started` gives two versions. `schema_version`, `"1.1"`, is the version of the events.
-`report_schema_version`, `"2.1"`, is the version of the
+`run.started` gives two versions. `schema_version`, `"2.0"`, is the version of the events.
+`report_schema_version`, `"3.0"`, is the version of the
 [report's schema](report-schema.md#versioning), which the elements and the diagnostics of
 the events follow. Within a major version, a minor version only adds optional fields, or
 events: **ignore the fields and the events you do not know**. Renaming or removing a
@@ -117,6 +117,7 @@ field or an event, or changing what one means, is a new major version.
 |---|---|---|
 | 1.0 | 4.1.0 | |
 | 1.1 | 4.5.0 | elements follow the report's schema 2.1: each says whether an [incremental run](cli.md#incremental-runs) `reused` it, and gives its `library_sha256` |
+| 2.0 | 4.6.0 | diagnostics follow the report's schema 3.0: their `code` says its phase and its severity, such as `V04E`, instead of `JPnnn` |
 
 The schema is strict: it lists every field the runner writes, so the runner cannot add one
 without documenting it.
@@ -138,8 +139,8 @@ file held something other than a run's events, which gets it once they are.
 
 | Field | Type | |
 |---|---|---|
-| `schema_version` | string | `"1.1"`, the version of the events |
-| `report_schema_version` | string | `"2.1"`, the version of the report's schema that elements and diagnostics follow |
+| `schema_version` | string | `"2.0"`, the version of the events |
+| `report_schema_version` | string | `"3.0"`, the version of the report's schema that elements and diagnostics follow |
 | `justification` | string or null | the justification's name; null if the model was refused |
 | `elements` | array of strings | every element's id, each after the elements that support it, as the report lists them; empty if the model was refused |
 | `strict` | boolean | whether the run is strict (`--strict`) |
@@ -192,7 +193,7 @@ followed by the source, as `source.observed` names it, such as `artifact mock/ju
 
 Every element that supports this one passed, and its step is about to be called. The files
 it observes are observed first: if one cannot be reached, the step is not called, and the
-element fails with `JP019`. An element decided without its step, because it is not bound
+element fails with `R01E`, or `R06E` when an observable of the step library is broken. An element decided without its step, because it is not bound
 or because an element it depends on did not pass, does not start.
 
 | Field | Type | |
@@ -206,7 +207,8 @@ a JSON file, an environment variable, or what an observable of the step library 
 One is written for each source the step declares, in the order it declares them, once
 they are all observed and before the step is called: a program can mark each source as the
 diagram does, ✔ or ⚠, while a slow step runs. If one is not reachable, the step is not
-called, and the element is decided next, failed with `JP019`. The element's
+called, and the element is decided next, failed with `R01E`, or `R06E` when an observable
+of the step library is broken. The element's
 `element.decided` holds what was observed, as the report will write it.
 
 | Field | Type | |

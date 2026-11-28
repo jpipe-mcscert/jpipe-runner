@@ -1,15 +1,17 @@
-"""Importing step libraries: module names, sys.path, sys.modules, and JP020/JP021 (#120)."""
+"""Importing step libraries: module names, sys.path, sys.modules, and I02E/I01E (#120)."""
 
+import json
 import sys
 from pathlib import Path
 
 import pytest
 
-from jpipe_runner.diagnostics import Severity
+from jpipe_runner.diagnostics import DeclarationError, Severity
 from jpipe_runner.libraries import (
-    LIBRARY_IMPORT_FAILED,
-    UNUSABLE_LIBRARY_NAME,
-    LibraryLoadError,
+    DECLARATION_REFUSED,
+    STEP_LIBRARY_IMPORT_FAILED,
+    UNUSABLE_STEP_LIBRARY_NAME,
+    StepLibraryLoadError,
     imported,
 )
 from jpipe_runner.steps import StepRegistry
@@ -31,7 +33,7 @@ def _write(directory: Path, name: str, source: str) -> Path:
     return file
 
 
-def _codes(error: pytest.ExceptionInfo[LibraryLoadError]) -> list[str]:
+def _codes(error: pytest.ExceptionInfo[StepLibraryLoadError]) -> list[str]:
     return [diagnostic.code for diagnostic in error.value.diagnostics]
 
 
@@ -148,7 +150,7 @@ def test_a_python_path_that_is_not_a_directory_is_refused(tmp_path: Path) -> Non
         pytest.param(["my-steps.py"], [""], id="not an identifier"),
     ],
 )
-def test_a_library_that_cannot_have_its_file_name_is_jp021_and_nothing_is_imported(
+def test_a_library_that_cannot_have_its_file_name_is_i01e_and_nothing_is_imported(
     tmp_path: Path, names: list[str], sources: list[str]
 ) -> None:
     marker = tmp_path / "imported"
@@ -157,25 +159,83 @@ def test_a_library_that_cannot_have_its_file_name_is_jp021_and_nothing_is_import
         for name, source in zip(names, sources, strict=True)
     ]
 
-    with pytest.raises(LibraryLoadError) as error, imported(libraries):
+    with pytest.raises(StepLibraryLoadError) as error, imported(libraries):
         pass
 
-    assert _codes(error) == [UNUSABLE_LIBRARY_NAME]
+    assert _codes(error) == [UNUSABLE_STEP_LIBRARY_NAME]
     assert error.value.diagnostics[0].severity is Severity.ERROR
     assert not marker.exists()
 
 
-def test_a_name_found_on_the_python_path_is_jp021(tmp_path: Path) -> None:
+def test_a_name_found_on_the_python_path_is_i01e(tmp_path: Path) -> None:
     _write(tmp_path, "helpers/steps.py", "")
     library = _write(tmp_path, "lib/steps.py", "")
 
     with (
-        pytest.raises(LibraryLoadError) as error,
+        pytest.raises(StepLibraryLoadError) as error,
         imported([library], python_path=[tmp_path / "helpers"]),
     ):
         pass
 
-    assert _codes(error) == [UNUSABLE_LIBRARY_NAME]
+    assert _codes(error) == [UNUSABLE_STEP_LIBRARY_NAME]
+    assert error.value.diagnostics[0].message == (
+        f"{library}: 'steps' is already the name of a module, at "
+        f"{(tmp_path / 'helpers/steps.py').resolve()}"
+    )
+
+
+def test_a_package_found_on_the_python_path_is_i01e_at_its_directory(tmp_path: Path) -> None:
+    _write(tmp_path, "helpers/steps/__init__.py", "")
+    namespace = tmp_path / "helpers/tools"
+    namespace.mkdir()
+    libraries = [_write(tmp_path, "lib/steps.py", ""), _write(tmp_path, "lib/tools.py", "")]
+
+    with (
+        pytest.raises(StepLibraryLoadError) as error,
+        imported(libraries, python_path=[tmp_path / "helpers"]),
+    ):
+        pass
+
+    assert [d.message for d in error.value.diagnostics] == [
+        f"{libraries[0]}: 'steps' is already the name of a package, at "
+        f"{(tmp_path / 'helpers/steps').resolve()}",
+        f"{libraries[1]}: 'tools' is already the name of a package, at {namespace.resolve()}",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("name", "described"),
+    [
+        pytest.param("sys", "a built-in module", id="built-in, imported"),
+        pytest.param("json", f"a package, at {Path(json.__file__).parent}", id="imported package"),
+    ],
+)
+def test_a_name_python_already_has_is_i01e_and_says_what_has_it(
+    tmp_path: Path, name: str, described: str
+) -> None:
+    library = _write(tmp_path, f"{name}.py", "")
+
+    with pytest.raises(StepLibraryLoadError) as error, imported([library]):
+        pass
+
+    assert error.value.diagnostics[0].message == (
+        f"{library}: {name!r} is already the name of {described}"
+    )
+
+
+def test_a_built_in_module_not_imported_yet_is_i01e(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Found by its spec, whose origin is the word 'built-in', not a file.
+    monkeypatch.delitem(sys.modules, "_imp")
+    library = _write(tmp_path, "_imp.py", "")
+
+    with pytest.raises(StepLibraryLoadError) as error, imported([library]):
+        pass
+
+    assert error.value.diagnostics[0].message == (
+        f"{library}: '_imp' is already the name of a built-in module"
+    )
 
 
 def test_the_library_itself_on_the_python_path_is_no_conflict(tmp_path: Path) -> None:
@@ -192,23 +252,19 @@ def test_the_library_itself_on_the_python_path_is_no_conflict(tmp_path: Path) ->
         pytest.param("def broken(:\n", "SyntaxError", id="syntax"),
         pytest.param("x = undefined_name\n", "NameError", id="name"),
         pytest.param("import sys\nsys.exit(2)\n", "SystemExit", id="exit"),
-        pytest.param(
-            "from jpipe_runner import evidence\n\n@evidence()\ndef f():\n    pass\n",
-            "TypeError",
-            id="a declaration mistake",
-        ),
+        pytest.param("raise TypeError('mine')\n", "TypeError", id="a TypeError of its own"),
     ],
 )
-def test_a_library_that_raises_on_import_is_jp020_at_its_line(
+def test_a_library_that_raises_on_import_is_i02e_at_its_line(
     tmp_path: Path, source: str, exception: str
 ) -> None:
     library = _write(tmp_path, "failing_steps.py", source)
 
-    with pytest.raises(LibraryLoadError) as error, imported([library]):
+    with pytest.raises(StepLibraryLoadError) as error, imported([library]):
         pass
 
     (diagnostic,) = error.value.diagnostics
-    assert (diagnostic.code, diagnostic.severity) == (LIBRARY_IMPORT_FAILED, Severity.ERROR)
+    assert (diagnostic.code, diagnostic.severity) == (STEP_LIBRARY_IMPORT_FAILED, Severity.ERROR)
     assert exception in diagnostic.message
     assert str(library) in diagnostic.message
     assert "failing_steps" not in sys.modules
@@ -218,14 +274,71 @@ def test_the_traceback_of_a_failed_import_starts_in_the_library(tmp_path: Path) 
     source = "from jpipe_runner import evidence\n\n@evidence()\ndef f():\n    pass\n"
     library = _write(tmp_path, "declared.py", source)
 
-    with pytest.raises(LibraryLoadError) as error, imported([library]):
+    with pytest.raises(StepLibraryLoadError) as error, imported([library]):
         pass
 
     (diagnostic,) = error.value.diagnostics
     trace = diagnostic.traceback
     assert trace is not None
     assert [frame.filename for frame in trace.stack] == [str(library.resolve())]
-    assert "".join(trace.format_exception_only()).startswith("TypeError:")
+    assert "DeclarationError:" in "".join(trace.format_exception_only())
+
+
+_IMPORTS = "from jpipe_runner import File, Produced, evidence, strategy\n\n"
+
+
+@pytest.mark.parametrize(
+    ("declaration", "line"),
+    [
+        pytest.param("@evidence()\ndef f():\n    pass\n", 3, id="no id"),
+        pytest.param(
+            '@evidence("e", observes={"log": "a.log"})\ndef f():\n    pass\n',
+            3,
+            id="an observed artifact without a parameter",
+        ),
+        pytest.param(
+            '@evidence("e", observes={"log": File("")})\ndef f(log):\n    pass\n',
+            3,
+            id="an observable given no path",
+        ),
+        pytest.param(
+            'x = 1\n@strategy("s", consumes="ok")\ndef f(ok):\n    pass\n',
+            4,
+            id="consumes given as a string",
+        ),
+        pytest.param(
+            '@strategy("s", consumes={"ok": Produced("ok", by="")})\ndef f(ok):\n    pass\n',
+            3,
+            id="a producer named by an empty id",
+        ),
+    ],
+)
+def test_a_declaration_the_authoring_api_refuses_is_i03e_at_its_line(
+    tmp_path: Path, declaration: str, line: int
+) -> None:
+    library = _write(tmp_path, "declared.py", _IMPORTS + declaration)
+
+    with pytest.raises(StepLibraryLoadError) as error, imported([library]):
+        pass
+
+    (diagnostic,) = error.value.diagnostics
+    assert (diagnostic.code, diagnostic.severity) == (DECLARATION_REFUSED, Severity.ERROR)
+    assert diagnostic.message.startswith(f"{library} at line {line} declares what")
+    assert diagnostic.traceback is not None
+
+
+def test_a_refused_declaration_is_still_a_type_error() -> None:
+    assert issubclass(DeclarationError, TypeError)
+
+
+def test_a_refused_declaration_and_a_crash_are_told_apart(tmp_path: Path) -> None:
+    refused = _write(tmp_path, "refused.py", _IMPORTS + "@evidence()\ndef f():\n    pass\n")
+    crashed = _write(tmp_path, "crashed.py", "1 / 0\n")
+
+    with pytest.raises(StepLibraryLoadError) as error, imported([refused, crashed]):
+        pass
+
+    assert _codes(error) == [DECLARATION_REFUSED, STEP_LIBRARY_IMPORT_FAILED]
 
 
 def test_every_library_is_tried_and_every_failure_reported(tmp_path: Path) -> None:
@@ -233,10 +346,10 @@ def test_every_library_is_tried_and_every_failure_reported(tmp_path: Path) -> No
     fine = _write(tmp_path, "fine.py", "")
     second = _write(tmp_path, "second.py", "1 / 0\n")
 
-    with pytest.raises(LibraryLoadError) as error, imported([first, fine, second]):
+    with pytest.raises(StepLibraryLoadError) as error, imported([first, fine, second]):
         pass
 
-    assert _codes(error) == [LIBRARY_IMPORT_FAILED, LIBRARY_IMPORT_FAILED]
+    assert _codes(error) == [STEP_LIBRARY_IMPORT_FAILED, STEP_LIBRARY_IMPORT_FAILED]
     assert error.value.diagnostics[0].fix is not None
     assert all(d.traceback is not None for d in error.value.diagnostics)
     assert "fine" not in sys.modules
@@ -254,7 +367,7 @@ def test_a_failure_in_a_helper_is_located_in_the_helper(tmp_path: Path) -> None:
     library = _write(tmp_path, "uses_helper.py", "import broken_helper\n")
 
     with (
-        pytest.raises(LibraryLoadError) as error,
+        pytest.raises(StepLibraryLoadError) as error,
         imported([library], python_path=[tmp_path / "helpers"]),
     ):
         pass
@@ -269,7 +382,7 @@ def test_where_an_import_failed_comes_before_the_exception_s_own_sentence(
 ) -> None:
     library = _write(tmp_path, "worded.py", "X = 1; raise ValueError('a whole sentence.')\n")
 
-    with pytest.raises(LibraryLoadError) as error, imported([library]):
+    with pytest.raises(StepLibraryLoadError) as error, imported([library]):
         pass
 
     assert error.value.diagnostics[0].message == (
@@ -280,7 +393,7 @@ def test_where_an_import_failed_comes_before_the_exception_s_own_sentence(
 def test_an_import_failure_without_a_message_ends_where_it_was_raised(tmp_path: Path) -> None:
     library = _write(tmp_path, "silent.py", "raise RuntimeError\n")
 
-    with pytest.raises(LibraryLoadError) as error, imported([library]):
+    with pytest.raises(StepLibraryLoadError) as error, imported([library]):
         pass
 
     assert error.value.diagnostics[0].message == (
@@ -288,13 +401,13 @@ def test_an_import_failure_without_a_message_ends_where_it_was_raised(tmp_path: 
     )
 
 
-def test_a_file_that_is_not_python_source_is_jp020(tmp_path: Path) -> None:
+def test_a_file_that_is_not_python_source_is_i02e(tmp_path: Path) -> None:
     library = _write(tmp_path, "steps.txt", "")
 
-    with pytest.raises(LibraryLoadError) as error, imported([library]):
+    with pytest.raises(StepLibraryLoadError) as error, imported([library]):
         pass
 
-    assert _codes(error) == [LIBRARY_IMPORT_FAILED]
+    assert _codes(error) == [STEP_LIBRARY_IMPORT_FAILED]
 
 
 def test_a_library_another_one_imported_first_is_not_run_twice(tmp_path: Path) -> None:

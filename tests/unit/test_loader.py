@@ -113,7 +113,7 @@ def test_an_element_s_origins_are_read_except_what_no_step_implements() -> None:
 def test_an_origin_without_a_kind_is_refused() -> None:
     origins = [{"model": "tested", "id": "tested:tested"}]
 
-    assert [code for code, _ in failure(edited(elements=element(0, origins=origins)))] == ["JP001"]
+    assert [code for code, _ in failure(edited(elements=element(0, origins=origins)))] == ["L01E"]
 
 
 CHAIN = {
@@ -148,7 +148,7 @@ def test_a_model_that_implements_no_template_has_no_chain() -> None:
 
 
 def test_a_template_chain_out_of_the_schema_is_refused() -> None:
-    assert failure(edited(implements={"elements": []})) == [("JP001", None)]
+    assert failure(edited(implements={"elements": []})) == [("L01E", None)]
 
 
 def test_a_template_chain_that_names_no_element_is_set_aside() -> None:
@@ -163,44 +163,42 @@ def test_a_template_chain_that_names_no_element_is_set_aside() -> None:
 @pytest.mark.parametrize(
     ("text", "expected"),
     [
-        pytest.param("{", [("JP001", None)], id="not JSON"),
-        pytest.param("[]", [("JP001", None)], id="not an object"),
-        pytest.param(edited(name=None), [("JP001", None)], id="no name"),
-        pytest.param(edited(name=""), [("JP001", None)], id="empty name"),
-        pytest.param(edited(type=None), [("JP001", None)], id="no type"),
-        pytest.param(edited(elements=None), [("JP001", None)], id="no elements"),
-        pytest.param(edited(relations=None), [("JP001", None)], id="no relations"),
-        pytest.param(edited(elements=[], relations=[]), [("JP001", None)], id="empty model"),
-        pytest.param(edited(elements={}), [("JP001", None)], id="elements not a list"),
-        pytest.param(edited(elements=element(1, id=None)), [("JP001", None)], id="no id"),
-        pytest.param(edited(elements=element(1, id=7)), [("JP001", None)], id="id not text"),
+        pytest.param("{", [("L01E", None)], id="not JSON"),
+        pytest.param("[]", [("L01E", None)], id="not an object"),
+        pytest.param(edited(name=None), [("L01E", None)], id="no name"),
+        pytest.param(edited(name=""), [("L01E", None)], id="empty name"),
+        pytest.param(edited(type=None), [("L01E", None)], id="no type"),
+        pytest.param(edited(elements=None), [("L01E", None)], id="no elements"),
+        pytest.param(edited(relations=None), [("L01E", None)], id="no relations"),
+        pytest.param(edited(elements=[], relations=[]), [("L01E", None)], id="empty model"),
+        pytest.param(edited(elements={}), [("L01E", None)], id="elements not a list"),
+        pytest.param(edited(elements=element(1, id=None)), [("L01E", None)], id="no id"),
+        pytest.param(edited(elements=element(1, id=7)), [("L01E", None)], id="id not text"),
         pytest.param(
-            edited(elements=element(1, label=None)), [("JP001", "release:s")], id="no label"
+            edited(elements=element(1, label=None)), [("L01E", "release:s")], id="no label"
         ),
         pytest.param(
-            edited(elements=element(1, type="claim")), [("JP001", "release:s")], id="unknown kind"
+            edited(elements=element(1, type="claim")), [("L01E", "release:s")], id="unknown kind"
         ),
         pytest.param(
             edited(elements=element(2, aliases="base:e")),
-            [("JP001", "release:e")],
+            [("L01E", "release:e")],
             id="aliases not a list",
         ),
         pytest.param(
             edited(elements=element(2, aliases=["base:e", "base:e"])),
-            [("JP001", "release:e")],
+            [("L01E", "release:e")],
             id="repeated alias",
         ),
-        pytest.param(
-            edited(relations=[{"source": "release:e"}]), [("JP001", None)], id="no target"
-        ),
+        pytest.param(edited(relations=[{"source": "release:e"}]), [("L01E", None)], id="no target"),
         pytest.param(
             edited(elements=[*VALID["elements"], VALID["elements"][0]]),
-            [("JP002", "release:c")],
+            [("L02E", "release:c")],
             id="duplicate id",
         ),
         pytest.param(
             edited(relations=[{"source": "release:e", "target": "release:x"}]),
-            [("JP003", None)],
+            [("L03E", None)],
             id="unknown relation target",
         ),
     ],
@@ -212,12 +210,12 @@ def test_a_malformed_model_is_reported(text: str, expected: list[tuple[str, str 
 def test_every_schema_problem_is_reported_at_once() -> None:
     text = edited(name=None, elements=element(1, type="claim"), relations={})
     # In schema order: `required` (the name), then each property in turn.
-    assert failure(text) == [("JP001", None), ("JP001", "release:s"), ("JP001", None)]
+    assert failure(text) == [("L01E", None), ("L01E", "release:s"), ("L01E", None)]
 
 
 def test_structure_is_checked_only_once_the_schema_passes() -> None:
     elements = [*element(1, type="claim"), VALID["elements"][0]]
-    assert failure(edited(elements=elements)) == [("JP001", "release:s")]
+    assert failure(edited(elements=elements)) == [("L01E", "release:s")]
 
 
 @pytest.mark.parametrize(
@@ -227,11 +225,11 @@ def test_structure_is_checked_only_once_the_schema_passes() -> None:
         pytest.param(edited(elements=element(2, type="abstract-support")), id="abstract support"),
     ],
 )
-def test_a_template_is_refused_with_a_fix(text: str) -> None:
+def test_a_template_is_refused_as_not_runnable_with_a_fix(text: str) -> None:
     with pytest.raises(InvalidJustificationError) as error:
         loader.loads(text)
     (diagnostic,) = error.value.diagnostics
-    assert diagnostic.code == "JP001"
+    assert diagnostic.code == "L06E"
     assert diagnostic.fix is not None
 
 
@@ -247,7 +245,7 @@ def test_a_file_that_is_not_utf8_is_reported(tmp_path: Path) -> None:
     path.write_text(json.dumps(VALID), encoding="utf-16")
     with pytest.raises(InvalidJustificationError) as error:
         loader.load(path)
-    assert [d.code for d in error.value.diagnostics] == ["JP001"]
+    assert [d.code for d in error.value.diagnostics] == ["L01E"]
 
 
 def test_a_jpipe_source_file_is_refused_with_a_fix_that_says_to_compile_it(
@@ -258,7 +256,7 @@ def test_a_jpipe_source_file_is_refused_with_a_fix_that_says_to_compile_it(
     with pytest.raises(InvalidJustificationError) as error:
         loader.load(path)
     [diagnostic] = error.value.diagnostics
-    assert diagnostic.code == "JP001"
+    assert diagnostic.code == "L01E"
     assert diagnostic.fix is not None
     assert "jpipe process -f JSON" in diagnostic.fix
 

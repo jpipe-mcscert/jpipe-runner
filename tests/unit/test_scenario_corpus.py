@@ -14,7 +14,7 @@ import pytest
 from jpipe_runner import loader
 from jpipe_runner.artifacts import observe
 from jpipe_runner.engine import run
-from jpipe_runner.libraries import LibraryLoadError
+from jpipe_runner.libraries import StepLibraryLoadError
 from jpipe_runner.model import InvalidJustificationError
 from jpipe_runner.observables import Context
 from jpipe_runner.steps import StepRegistry
@@ -127,7 +127,7 @@ def _decorated_functions(library: Path) -> list[str]:
     ids=lambda scenario: scenario.name,
 )
 def test_a_library_that_cannot_be_imported_is_reported(scenario: Scenario) -> None:
-    with pytest.raises(LibraryLoadError) as error, scenario.imported_libraries():
+    with pytest.raises(StepLibraryLoadError) as error, scenario.imported_libraries():
         pass
     assert [d.code for d in error.value.diagnostics] == REFUSED_LIBRARIES[scenario.name]
 

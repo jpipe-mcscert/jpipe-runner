@@ -1,5 +1,5 @@
 {
-  "schema_version": "2.1",
+  "schema_version": "3.0",
   "justification": "suffix_binding",
   "verdict": "pass",
   "strict": false,

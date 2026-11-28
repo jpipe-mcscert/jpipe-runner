@@ -5,7 +5,7 @@ argues the same claim as a sub-conclusion, so the composition unified the two by
 label into the sub-conclusion `release:unified_0`, which keeps both old ids as aliases.
 `checked:tests` still binds through its alias `release:checked:tests`, and its step,
 declared as evidence, the kind of its origin `checked:tests`, runs as a cross-check after
-the argument below it (JP008, a warning).
+the argument below it (V06W, a warning).
 """
 
 from pathlib import Path

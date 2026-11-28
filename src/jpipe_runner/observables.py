@@ -38,7 +38,7 @@ from fnmatch import fnmatchcase
 from pathlib import Path, PurePath, PurePosixPath, PureWindowsPath
 from typing import Any, Final
 
-from jpipe_runner.diagnostics import under_root
+from jpipe_runner.diagnostics import DeclarationError, under_root
 
 _CHUNK = 1 << 16
 _INDEX = re.compile(r"0|[1-9]\d*", re.ASCII)
@@ -526,9 +526,11 @@ class JsonValue(Observable):
     def __post_init__(self) -> None:
         object.__setattr__(self, "path", _checked(self.path, "JsonValue()"))
         if is_glob(self.path):
-            raise TypeError(f"JsonValue() takes the path of one file, not the glob {self.path!r}")
+            raise DeclarationError(
+                f"JsonValue() takes the path of one file, not the glob {self.path!r}"
+            )
         if not isinstance(self.pointer, str) or (self.pointer and self.pointer[0] != "/"):
-            raise TypeError(
+            raise DeclarationError(
                 f"JsonValue() takes a JSON Pointer, such as '/version', not {self.pointer!r}"
             )
 
@@ -595,7 +597,9 @@ class Env(Observable):
 
     def __post_init__(self) -> None:
         if not isinstance(self.name, str) or not self.name.strip() or "=" in self.name:
-            raise TypeError(f"Env() takes the name of an environment variable, not {self.name!r}")
+            raise DeclarationError(
+                f"Env() takes the name of an environment variable, not {self.name!r}"
+            )
 
     def describe(self, context: Context) -> str:
         return f"env:{self.name}"
@@ -672,16 +676,16 @@ def _checked(path: object, owner: str = _EVIDENCE) -> str:
         example = "observes={'changelog': 'CHANGELOG.md'}"
         if owner != _EVIDENCE:
             example = "JsonValue('package.json', '/version')"
-        raise TypeError(f"{owner} takes paths as non-empty strings: {example}")
+        raise DeclarationError(f"{owner} takes paths as non-empty strings: {example}")
     if PurePosixPath(path).is_absolute() or PureWindowsPath(path).anchor:
-        raise TypeError(
+        raise DeclarationError(
             f"{owner} takes paths relative to the file that declares the "
             f"step, so that the library works on every machine, not {path!r}"
         )
     if path.endswith(("/", "\\")):
         _directory(path, owner)
     if any("**" in part and part != "**" for part in path.replace("\\", "/").split("/")):
-        raise TypeError(
+        raise DeclarationError(
             f"{owner}: '**' matches any depth only as a whole part of a "
             f"path, as in 'build/**/*.xml', not {path!r}"
         )
@@ -695,7 +699,7 @@ def _canonical(path: str, owner: str) -> str:
     parts = path.split("/")
     first = _first_wildcard(parts)
     if ".." in parts[first:]:
-        raise TypeError(
+        raise DeclarationError(
             f"{owner} takes '..' only before the first wildcard, as in "
             f"'../shared/*.yml', not {path!r}"
         )
@@ -709,7 +713,7 @@ def _canonical(path: str, owner: str) -> str:
 
 def _directory(path: str, owner: str) -> None:
     glob = path.rstrip("/\\") + "/**/*"
-    raise TypeError(
+    raise DeclarationError(
         f"{owner} takes files, and {path!r} names a directory. "
         f"Observe the files it holds, with a glob such as {glob!r}."
     )

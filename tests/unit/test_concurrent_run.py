@@ -235,7 +235,7 @@ def _raises() -> Outcome:
     raise RuntimeError("broken")
 
 
-def test_a_step_that_raises_on_its_thread_fails_with_jp022_and_its_traceback(
+def test_a_step_that_raises_on_its_thread_fails_with_r02e_and_its_traceback(
     root: Path,
 ) -> None:
     result = run(THREE, _library(_raises, Pass, Pass), root=root, jobs=2)

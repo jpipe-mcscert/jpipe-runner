@@ -3,8 +3,23 @@
 <!-- Generated from src/jpipe_runner/rules.py by `poetry run pytest --update-goldens`. Do not edit. -->
 
 Every problem the runner reports is a [diagnostic](concepts.md#diagnostic) with a code,
-`JPnnn`, which never changes meaning. Its message is written for humans and may be
-reworded, so scripts and tests rely on the code.
+which never changes meaning. Its message is written for humans and may be reworded, so
+scripts and tests rely on the code
+([ADR-0040](adr/0040-a-code-says-its-phase-and-severity.md)).
+
+A code reads `PnnS`: the phase that reports it, a number unique within the phase, and the
+severity it is declared with.
+
+| Letter | Phase | What an error does |
+|---|---|---|
+| `L` | loading the model | The model is refused, and nothing runs. |
+| `I` | importing the step libraries | The step libraries are refused, and nothing runs. |
+| `V` | validation | No step runs. Validation still reports every problem it finds. |
+| `R` | running a step | The element fails, and the run goes on: what it supports is skipped. |
+
+The last letter is `E` for an **error** and `W` for a **warning**, which is reported and
+changes nothing else. A strict run counts warnings as errors: a `W` code is then reported
+with the severity `error`, and keeps its code.
 
 ## Validation rules
 
@@ -12,45 +27,28 @@ Before running anything, the runner checks the step library against the model wi
 rules below, and reports every problem it finds at once
 ([ADR-0010](adr/0010-diagnostics-as-data-rules-as-objects.md)).
 
-- An **error** stops the run: no step executes.
-- A **warning** is reported, and the run continues. A strict run counts warnings as errors.
-
 No rule can be disabled.
 
 | Code | Rule | Severity | Reports |
 |---|---|---|---|
-| [JP005](#jp005-unboundelement) | `UnboundElement` | error | An evidence or a strategy has no step. |
-| [JP006](#jp006-ambiguousbinding) | `AmbiguousBinding` | error | An id designates several elements. |
-| [JP007](#jp007-conflictingbinding) | `ConflictingBinding` | error | An element is bound by several steps, or a step to several elements. |
-| [JP008](#jp008-refinedelement) | `RefinedElement` | warning | A step keeps the kind its element had before composition changed it. |
-| [JP009](#jp009-missingproducer) | `MissingProducer` | error | A step consumes a variable that no step produces. |
-| [JP011](#jp011-unconsumedoutput) | `UnconsumedOutput` | warning | A step produces a variable that no step consumes. |
-| [JP012](#jp012-evidenceproducesnothing) | `EvidenceProducesNothing` | error | An evidence produces no value that another step consumes. |
-| [JP013](#jp013-strategyignoresupstreamoutput) | `StrategyIgnoresUpstreamOutput` | warning | A strategy ignores a value its supporters produce for another step. |
-| [JP014](#jp014-consumedbeforeproduced) | `ConsumedBeforeProduced` | error | A step consumes a variable that no step supporting it produces. |
-| [JP015](#jp015-unknownbindingtarget) | `UnknownBindingTarget` | error | An id designates no element of the model. |
-| [JP016](#jp016-incompatiblekind) | `IncompatibleKind` | error | A step's kind differs from its element's, and composition does not explain it. |
-| [JP018](#jp018-evidenceobservesnothing) | `EvidenceObservesNothing` | error | An evidence observes no artifact. |
-| [JP025](#jp025-ambiguousconsumption) | `AmbiguousConsumption` | error | Several steps that support a step produce a variable it consumes. |
-| [JP026](#jp026-danglingtemplatechain) | `DanglingTemplateChain` | warning | The template chain names an element that does not exist: it is not drawn. |
-| [JP027](#jp027-unreadinput) | `UnreadInput` | warning | A step never reads a value it consumes or an artifact it observes. |
+| [V01E](#v01e-ambiguousbinding) | `AmbiguousBinding` | error | A step's id designates several elements. |
+| [V02E](#v02e-conflictingbinding) | `ConflictingBinding` | error | An element is bound by several steps. |
+| [V03E](#v03e-divergentstepids) | `DivergentStepIds` | error | A step's ids designate several elements. |
+| [V04E](#v04e-unboundelement) | `UnboundElement` | error | An evidence or a strategy has no step. |
+| [V05E](#v05e-incompatiblekind) | `IncompatibleKind` | error | A step's kind differs from its element's, and composition does not explain it. |
+| [V06W](#v06w-refinedelement) | `RefinedElement` | warning | A step keeps the kind its element had before composition changed it. |
+| [V07E](#v07e-evidenceobservesnothing) | `EvidenceObservesNothing` | error | An evidence observes no artifact. |
+| [V08E](#v08e-unknownsource) | `UnknownSource` | error | A step's `by` designates no element of the model. |
+| [V09E](#v09e-ambiguoussource) | `AmbiguousSource` | error | A step's `by` designates several elements. |
+| [V10E](#v10e-evidenceproducesnothing) | `EvidenceProducesNothing` | error | An evidence produces no value that another step consumes. |
+| [V11E](#v11e-missingproducer) | `MissingProducer` | error | A step consumes a variable that no step produces. |
+| [V12E](#v12e-consumedbeforeproduced) | `ConsumedBeforeProduced` | error | A step consumes a variable that no step supporting it produces. |
+| [V13E](#v13e-ambiguousconsumption) | `AmbiguousConsumption` | error | Several steps that support a step produce a variable it consumes. |
+| [V14W](#v14w-unconsumedoutput) | `UnconsumedOutput` | warning | A step produces a variable that no step consumes. |
+| [V15W](#v15w-strategyignoresupstreamoutput) | `StrategyIgnoresUpstreamOutput` | warning | A strategy ignores a value its supporters produce for another step. |
+| [V16W](#v16w-unreadinput) | `UnreadInput` | warning | A step never reads a value it consumes or an artifact it observes. |
 
-### JP005 `UnboundElement`
-
-Severity: **error**.
-
-An evidence or a strategy of the model has no step.
-
-Evidence and strategies are where an argument is checked: an evidence's step observes
-the world, a strategy's judges what its supporters found. Without a step, the claim
-they stand for would be accepted unchecked. Conclusions and sub-conclusions are
-optional: an unbound one takes its status from what supports it. An element left
-unbound by a conflict, claimed by several steps or designated by a step whose ids
-designate several elements, is reported by `JP007` instead.
-
-**Fix:** write its step, `@evidence("id")` or `@strategy("id")`.
-
-### JP006 `AmbiguousBinding`
+### V01E `AmbiguousBinding`
 
 Severity: **error**.
 
@@ -61,30 +59,87 @@ qualified by the justification's name, or a strictly shorter tail of either, cut
 `:` ([ADR-0007](adr/0007-binding-resolution.md)). An exact match always wins. A tail that
 ends the ids of two elements is not resolved to either: the runner never guesses which
 element a step implements. A tail unique today can become ambiguous when the model
-grows, or is composed with another. The id a step gives as `by`, in
-`Produced(variable, by=id)`, designates an element in the same way.
+grows, or is composed with another. An id that designates no element is not reported:
+a step library may implement more than one model, and the step is left out of this one
+([ADR-0041](adr/0041-a-step-library-may-implement-more-than-the-model.md)).
 
 **Fix:** use a longer id, which designates one element, such as the id the compiler
 exports.
 
-### JP007 `ConflictingBinding`
+### V02E `ConflictingBinding`
 
 Severity: **error**.
 
-An element is bound by several steps, or a step's ids designate several elements.
+An element is bound by several steps.
 
-Binding is one to one: an element is implemented by at most one function, and a
-function implements exactly one element. Two functions for one claim would give it two
-verdicts; one function for two claims would produce its variables twice. The element
-or the step in conflict is left unbound.
+Binding is one to one: an element is implemented by at most one function. Two
+functions for one claim would give it two verdicts, and the runner never picks one.
+The element is left unbound, and so are the steps that claim it. A step whose ids
+designate several elements is the opposite mistake, reported by `V03E`.
 
 After `refine`, the hook and the refinement's conclusion are one element, which
-answers to both ids: binding both is a conflict, not a cross-check.
+answers to both ids: binding both, in two steps, is a conflict, not a cross-check.
 
-**Fix:** keep one function per element. When two elements are checked the same way,
+**Fix:** keep one function per element: remove the element's id from the others. When
+two elements are checked the same way, share the code in a helper, not the step.
+
+### V03E `DivergentStepIds`
+
+Severity: **error**.
+
+A step's ids designate several elements, so it binds none of them.
+
+A step may give several ids, such as an element's id and one of its aliases, but they
+must all designate the same element: a function implements exactly one element. One
+function for two claims would produce its variables twice, and give the same verdict
+to two claims the argument keeps apart. The step is left unbound, and so are the
+elements it designates. Several steps that claim one element is the opposite mistake,
+reported by `V02E`.
+
+**Fix:** write one function per element. When two elements are checked the same way,
 share the code in a helper, not the step.
 
-### JP008 `RefinedElement`
+### V04E `UnboundElement`
+
+Severity: **error**.
+
+An evidence or a strategy of the model has no step.
+
+Evidence and strategies are where an argument is checked: an evidence's step observes
+the world, a strategy's judges what its supporters found. Without a step, the claim
+they stand for would be accepted unchecked. Conclusions and sub-conclusions are
+optional: an unbound one takes its status from what supports it. An element left
+unbound by a binding problem is reported by that problem instead: `V01E` when an id
+that may mean it designates several elements, and its step binds none, `V02E` when
+several steps claim it, and `V03E` when a step whose ids designate several elements
+does.
+
+**Fix:** write its step, `@evidence("id")` or `@strategy("id")`.
+
+### V05E `IncompatibleKind`
+
+Severity: **error**.
+
+A step's decorator declares another kind than its element's, and composition does
+not explain it.
+
+A step runs only on an element of the kind it is declared with: its signature is built
+for that kind of element, a `@strategy` consuming its supporters' values and an
+`@evidence` observing the world. The one exception is an element whose kind
+composition changed, bound by a step written against the model it came from (`V06W`).
+Anything else is an authoring mistake, including a step bound by the element's
+composed id with the kind the element had before: that step was written against the
+composed model, where the element has its new kind
+([ADR-0036](adr/0036-a-step-runs-on-the-kind-it-was-written-for.md)).
+
+The runner reads what composition changed from each element's origins, which jPipe
+exports since 4.0.0. In a model compiled by an older jPipe, every difference of kind
+is this error.
+
+**Fix:** use the decorator of the element's kind, or bind the step to the element it
+was written for. If the model was composed by a jPipe older than 4.0.0, recompile it.
+
+### V06W `RefinedElement`
 
 Severity: **warning**.
 
@@ -108,32 +163,56 @@ old kind, and composing models must not turn a library that ran into one that do
 the composed model, declare the step with the element's kind, which may also consume
 what the sub-argument produces.
 
-### JP009 `MissingProducer`
+### V07E `EvidenceObservesNothing`
 
 Severity: **error**.
 
-A step consumes a variable that no step produces.
+An evidence step declares no artifact that it observes.
 
-Every value a step receives is produced by another step: there is no other source
-([ADR-0008](adr/0008-drop-external-variable-injection.md)). A step that binds no
-element never runs, so what it declares does not count.
+Evidence is where an argument touches the world: a test report, a changelog, a
+configuration file. An evidence that observes nothing checks nothing in the world,
+whatever it returns. Placeholder steps (`return Pass()`) and skeletons left unfilled
+are the usual cause. In an assurance case, fake evidence is worse than missing
+evidence: it looks like a check. Declaring the artifacts also lets the runner check
+that they exist, record them, and archive them with the report
+([ADR-0018](adr/0018-evidence-declares-observed-artifacts.md)).
 
-**Fix:** produce the variable in a step that supports the consumer, or remove it from
-`consumes` and from the function's parameters.
+**Fix:** declare what the evidence observes, and take it as a parameter:
+`@evidence("id", observes={"changelog": "CHANGELOG.md"})`.
 
-### JP011 `UnconsumedOutput`
+### V08E `UnknownSource`
 
-Severity: **warning**.
+Severity: **error**.
 
-A step produces a variable that no step consumes.
+The id a step gives as `by`, in `Produced(variable, by=id)`, designates no element of
+the model.
 
-A value nothing reads is either computed for nothing, or meant for a step that forgot
-to consume it. An evidence that produces nothing anyone consumes is reported by
-`JP012` instead.
+`by` names the part of the argument a consumed value comes from: its producer, or an
+element the producer supports ([ADR-0031](adr/0031-variables-resolve-among-supporters.md)).
+It designates an element as a step's own ids do
+([ADR-0007](adr/0007-binding-resolution.md)). A step's own id may be meant for another
+model, but a `by` belongs to a step that is bound, and runs in this one: without the
+element it names, nothing says which value the step receives.
 
-**Fix:** consume the variable where it is needed, or stop producing it.
+**Fix:** name an element of the model in `by`, by the id the compiler exports, or a
+unique tail of it.
 
-### JP012 `EvidenceProducesNothing`
+### V09E `AmbiguousSource`
+
+Severity: **error**.
+
+The id a step gives as `by`, in `Produced(variable, by=id)`, is a tail of the ids of
+several elements, so it designates none of them.
+
+As for a step's own ids (`V01E`), an exact match always wins, and a tail that ends the
+ids of two elements is not resolved to either: the runner never guesses which part of
+the argument a value comes from. A tail unique today can become ambiguous when the
+model grows, or is composed with another.
+
+**Fix:** use a longer id in `by`, which designates one element, such as the id the
+compiler exports.
+
+### V10E `EvidenceProducesNothing`
 
 Severity: **error**.
 
@@ -147,22 +226,20 @@ what it is not given. Placeholder steps (`return Pass()`) are the usual cause.
 **Fix:** produce what the evidence observed (a count, a measure, a version), and
 consume it in the strategy that judges it.
 
-### JP013 `StrategyIgnoresUpstreamOutput`
+### V11E `MissingProducer`
 
-Severity: **warning**.
+Severity: **error**.
 
-A strategy does not consume a variable that one of its supporters produces for
-another step.
+A step consumes a variable that no step produces.
 
-A strategy is the reasoning that turns what its supporters found into a claim. A value
-produced right below it and read only further up skips that reasoning: the strategy
-judges without looking at it. A value nobody consumes is reported by `JP011` or
-`JP012` instead. A value counts as read further up when a step above draws on that
-supporter's value, not merely on a variable of the same name.
+Every value a step receives is produced by another step: there is no other source
+([ADR-0008](adr/0008-drop-external-variable-injection.md)). A step that binds no
+element never runs, so what it declares does not count.
 
-**Fix:** consume the variable in the strategy, or produce it where it is used.
+**Fix:** produce the variable in a step that supports the consumer, or remove it from
+`consumes` and from the function's parameters.
 
-### JP014 `ConsumedBeforeProduced`
+### V12E `ConsumedBeforeProduced`
 
 Severity: **error**.
 
@@ -181,61 +258,7 @@ element named by `by`, when the step names one with `Produced(variable, by=id)`.
 consumer above the producer in the argument. With `by`, name an element at or above
 the producer, among the consumer's supporters.
 
-### JP015 `UnknownBindingTarget`
-
-Severity: **error**.
-
-A step's id designates no element of the model, so the step would never run.
-
-v3 ignored such an id silently: a typo meant the check was never run, and nothing said
-so. The step's other ids may still bind it. The id a step gives as `by`, in
-`Produced(variable, by=id)`, must designate an element too: otherwise, nothing says
-which value the step receives.
-
-**Fix:** use the id of an element of the model, as the compiler exports it, or a unique
-tail of it.
-
-### JP016 `IncompatibleKind`
-
-Severity: **error**.
-
-A step's decorator declares another kind than its element's, and composition does
-not explain it.
-
-A step runs only on an element of the kind it is declared with: its signature is built
-for that kind of element, a `@strategy` consuming its supporters' values and an
-`@evidence` observing the world. The one exception is an element whose kind
-composition changed, bound by a step written against the model it came from (`JP008`).
-Anything else is an authoring mistake, including a step bound by the element's
-composed id with the kind the element had before: that step was written against the
-composed model, where the element has its new kind
-([ADR-0036](adr/0036-a-step-runs-on-the-kind-it-was-written-for.md)).
-
-The runner reads what composition changed from each element's origins, which jPipe
-exports since 4.0.0. In a model compiled by an older jPipe, every difference of kind
-is this error.
-
-**Fix:** use the decorator of the element's kind, or bind the step to the element it
-was written for. If the model was composed by a jPipe older than 4.0.0, recompile it.
-
-### JP018 `EvidenceObservesNothing`
-
-Severity: **error**.
-
-An evidence step declares no artifact that it observes.
-
-Evidence is where an argument touches the world: a test report, a changelog, a
-configuration file. An evidence that observes nothing checks nothing in the world,
-whatever it returns. Placeholder steps (`return Pass()`) and skeletons left unfilled
-are the usual cause. In an assurance case, fake evidence is worse than missing
-evidence: it looks like a check. Declaring the artifacts also lets the runner check
-that they exist, record them, and archive them with the report
-([ADR-0018](adr/0018-evidence-declares-observed-artifacts.md)).
-
-**Fix:** declare what the evidence observes, and take it as a parameter:
-`@evidence("id", observes={"changelog": "CHANGELOG.md"})`.
-
-### JP025 `AmbiguousConsumption`
+### V13E `AmbiguousConsumption`
 
 Severity: **error**.
 
@@ -253,28 +276,34 @@ one it means, nor picks the nearer.
 or an element it supports, such as the conclusion of its sub-argument. To take both
 values, map two parameters to the same variable, each with its own `by`.
 
-### JP026 `DanglingTemplateChain`
+### V14W `UnconsumedOutput`
 
 Severity: **warning**.
 
-The template chain the compiler wrote names an element the model does not have.
+A step produces a variable that no step consumes.
 
-jPipe 4.0.0 writes, beside a justification that implements a template, how it draws
-the templates (`implements`): which elements each template holds, and the `@support`s
-filled further down. Only the diagram reads it. The run reads the elements and the
-relations, which already are the whole argument. So a chain that names an element the
-model does not have, by its own id, is set aside rather than refusing an argument that
-runs: a diagram of it is drawn flat, as for a justification compiled by an earlier
-jPipe ([ADR-0029](adr/0029-the-runner-draws-the-dataflow.md)). The compiler writes a
-chain that matches the elements, so the warning says that the JSON file was edited, or
-written by something else, since it was compiled. As for every warning, a strict run
-counts it as an error.
+A value nothing reads is either computed for nothing, or meant for a step that forgot
+to consume it. An evidence that produces nothing anyone consumes is reported by
+`V10E` instead.
 
-**Fix:** compile the justification again from its jPipe source. If the warning stays,
-report it to the jPipe compiler. Until then, only the diagram's template clusters are
-missing.
+**Fix:** consume the variable where it is needed, or stop producing it.
 
-### JP027 `UnreadInput`
+### V15W `StrategyIgnoresUpstreamOutput`
+
+Severity: **warning**.
+
+A strategy does not consume a variable that one of its supporters produces for
+another step.
+
+A strategy is the reasoning that turns what its supporters found into a claim. A value
+produced right below it and read only further up skips that reasoning: the strategy
+judges without looking at it. A value nobody consumes is reported by `V14W` or
+`V10E` instead. A value counts as read further up when a step above draws on that
+supporter's value, not merely on a variable of the same name.
+
+**Fix:** consume the variable in the strategy, or produce it where it is used.
+
+### V16W `UnreadInput`
 
 Severity: **warning**.
 
@@ -284,7 +313,7 @@ A step's declaration is what the argument claims: a strategy that consumes `cove
 judges from the coverage, and an evidence that observes `CHANGELOG.md` looks at it.
 The signature check makes each such input reach the function as a parameter; this rule
 checks that the function reads it. A step that never does claims a dependency it does
-not have, `StrategyIgnoresUpstreamOutput` (`JP013`) is satisfied by the declaration
+not have, `StrategyIgnoresUpstreamOutput` (`V15W`) is satisfied by the declaration
 alone, and `jpipe-runner impact` reports the step as affected by changes that cannot
 affect it.
 
@@ -303,27 +332,66 @@ from the function's parameters. Name as a parameter each input taken through
 A model or a step library that cannot be loaded is not validated, and nothing runs.
 While the steps run, an error fails the element it is about, and the run goes on:
 what that element supports is skipped. A warning is reported, and changes nothing
-else.
+else. A warning found while loading the model is reported with validation's
+diagnostics, before them.
 
 | Code | Name | Severity | Reported when | Reports |
 |---|---|---|---|---|
-| JP001 | `SchemaConformance` | error | loading the model | The file is not UTF-8 JSON in the compiler's format, or is a template. |
-| JP002 | `UniqueElementId` | error | loading the model | An id or alias designates several elements. |
-| JP003 | `RelationEndpointsExist` | error | loading the model | A relation names an element that does not exist. |
-| JP004 | `Acyclic` | error | loading the model | The relations form a cycle: an element supports itself, directly or not. |
-| JP017 | `NotAnOutcome` | error | running a step | A step returned something other than `Pass`, `Fail` or `Skip`. |
-| JP019 | `UnreachableArtifact` | error | running a step | An artifact an evidence observes is missing, unreadable or not a regular file, or a glob matches no file: the step is not called. |
-| JP020 | `LibraryImportFailed` | error | importing the libraries | A step library raised an exception when it was imported. |
-| JP021 | `UnusableLibraryName` | error | importing the libraries | A library's file name cannot be its module's name: another library or module has it, or it is not a Python identifier. |
-| JP022 | `StepRaised` | error | running a step | A step raised an exception. The traceback is kept. |
-| JP023 | `DeclaredValueMissing` | error | running a step | A step returned `Pass` without a value it declares it produces: nothing it returned is kept. |
-| JP024 | `UndeclaredValue` | warning | running a step | A step returned `Pass` with a value it does not declare: the value is dropped, and the step keeps its status. |
+| L01E | `SchemaConformance` | error | loading the model | The file is not UTF-8 JSON in the compiler's format. |
+| L02E | `UniqueElementId` | error | loading the model | An id or alias designates several elements. |
+| L03E | `RelationEndpointsExist` | error | loading the model | A relation names an element that does not exist. |
+| L04E | `Acyclic` | error | loading the model | The relations form a cycle: an element supports itself, directly or not. |
+| L05W | `DanglingTemplateChain` | warning | loading the model | The template chain the compiler wrote names an element that does not exist: the model is loaded, and its diagram drawn without its templates. Compiling it again fixes it. |
+| L06E | `NotRunnable` | error | loading the model | The file is a template, or has an abstract support: run a justification that implements the template instead. |
+| I01E | `UnusableStepLibraryName` | error | importing the step libraries | A step library's file name cannot be its module's name: another step library or a module has it, or it is not a Python identifier. |
+| I02E | `StepLibraryImportFailed` | error | importing the step libraries | A step library raised an exception when it was imported. |
+| I03E | `DeclarationRefused` | error | importing the step libraries | A step library declares what the authoring API refuses: a decorator without an id, a parameter that is neither consumed nor observed, an observable given a bad path. The step library's import stops at the first. |
+| R01E | `UnreachableArtifact` | error | running a step | An artifact an evidence observes is missing, unreadable or not a regular file, a glob matches no file, or a variable is not set: the step is not called. |
+| R02E | `StepRaised` | error | running a step | A step raised an exception. The traceback is kept. |
+| R03E | `NotAnOutcome` | error | running a step | A step returned something other than `Pass`, `Fail` or `Skip`. |
+| R04E | `DeclaredValueMissing` | error | running a step | A step returned `Pass` without a value it declares it produces: nothing it returned is kept. |
+| R05W | `UndeclaredValue` | warning | running a step | A step returned `Pass` with a value it does not declare: the value is dropped, and the step keeps its status. |
+| R06E | `BrokenObservable` | error | running a step | An observable of the step library raised, or answered something other than a `Sighting`: the step is not called. |
 
 ## Retired codes
 
 A code never changes meaning, so a code no rule reports any more is retired, and
 never reused.
 
-| Code | Name | Why |
+None yet.
+
+## Codes before 4.6.0
+
+Up to 4.5.0, a code was `JPnnn`, numbered in the order the codes were created, as
+reports of schema 2.x and earlier give them. Each became the codes below. The four
+that covered two problems were split in two.
+
+| Before | Now | |
 |---|---|---|
-| JP010 | `DuplicateProducer` | Several steps produced the same variable. Since 4.1.0, a consumed variable resolves among its consumer's supporters ([ADR-0031](adr/0031-variables-resolve-among-supporters.md)): two producers of one name are an error only when one consumer can see both, which `JP025` reports. |
+| JP001 | L01E, L06E | a template is `L06E` |
+| JP002 | L02E |  |
+| JP003 | L03E |  |
+| JP004 | L04E |  |
+| JP005 | V04E |  |
+| JP006 | V01E, V09E | a `by` that designates several elements is `V09E` |
+| JP007 | V02E, V03E | a step whose ids designate several elements is `V03E` |
+| JP008 | V06W |  |
+| JP009 | V11E |  |
+| JP010 | none | `DuplicateProducer`, retired in 4.1.0: a consumed variable resolves among its consumer's supporters ([ADR-0031](adr/0031-variables-resolve-among-supporters.md)), and two producers one consumer can see are reported by `V13E`. |
+| JP011 | V14W |  |
+| JP012 | V10E |  |
+| JP013 | V15W |  |
+| JP014 | V12E |  |
+| JP015 | V08E | only a `by` that designates no element: a step's own id that designates none is no longer reported, the step is left out ([ADR-0041](adr/0041-a-step-library-may-implement-more-than-the-model.md)) |
+| JP016 | V05E |  |
+| JP017 | R03E |  |
+| JP018 | V07E |  |
+| JP019 | R01E, R06E | a broken observable is `R06E` |
+| JP020 | I02E, I03E | a declaration the authoring API refuses is `I03E` |
+| JP021 | I01E |  |
+| JP022 | R02E |  |
+| JP023 | R04E |  |
+| JP024 | R05W |  |
+| JP025 | V13E |  |
+| JP026 | L05W | reported when the model is loaded |
+| JP027 | V16W |  |

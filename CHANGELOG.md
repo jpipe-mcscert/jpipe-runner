@@ -7,6 +7,56 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **Every diagnostic code is renumbered.** A code now says the phase that reports it and
+  its severity, `PnnS`: `L` loading the model, `I` importing the step libraries, `V`
+  validation, `R` running a step, then a number within the phase, then `E` for an error
+  or `W` for a warning. `JP005`, an evidence without a step, is now `V04E`; `JP024`, an
+  undeclared value, is `R05W`. A strict run reports a warning as an error, and the code
+  keeps its `W`. [`rules.md`](docs/rules.md#codes-before-460) gives the codes that
+  replaced each `JPnnn`. A script, CI configuration or test that matches `JPnnn` must be
+  updated ([ADR-0040](docs/adr/0040-a-code-says-its-phase-and-severity.md)).
+- **The JSON report is version 3.0, and the events 2.0**, since a diagnostic's `code` has
+  the new format. Nothing else in them changed. `impact` and `status` still read reports of
+  1.x and 2.x. An `--incremental` run given a report of 2.x or earlier as its baseline
+  runs every element again, once, rather than replay the former codes
+  ([`report-schema.md`](docs/report-schema.md#versioning)).
+- **A template chain that names an element the model does not have is reported when the
+  model is loaded**, as `L05W`, still as a warning, still with validation's diagnostics,
+  and still counted as an error by a strict run.
+- **A step whose ids designate no element of the model is left out of the run**, instead of
+  refusing it (`JP015`). A step library may implement more than the model it runs against,
+  on purpose: the steps the model does not use are no longer an error, and `-v` logs each
+  such id. A typo in the id of an evidence or a strategy is still an error, reported on the
+  element left without a step (`V04E`); a typo in the id of a conclusion's or a
+  sub-conclusion's step, which is optional, is only seen with `-v`
+  ([ADR-0041](docs/adr/0041-a-step-library-may-implement-more-than-the-model.md)).
+
+### Added
+- **Five codes that covered two problems are split**, so that each code has one fix:
+  - `L06E`: the file is a template, or has an abstract support (was `JP001`).
+  - `V03E`: a step's ids designate several elements (was `JP007`, now `V02E` for an
+    element bound by several steps only).
+  - `V09E`: the `by` of a consumption, in `Produced(variable, by=id)`, designates several
+    elements (was `JP006`, now `V01E` for a step's own id only). A `by` that designates
+    no element is `V08E` (was `JP015`).
+  - `R06E`: an observable of the step library raised, or did not answer a `Sighting` (was
+    `JP019`, now `R01E` for an artifact that cannot be reached only).
+  - `I03E`: a step library declares what the authoring API refuses, such as a parameter
+    that is neither consumed nor observed (was `JP020`, now `I02E` for a library that
+    crashed only). The decorators and observables raise a `DeclarationError` for it, a
+    subclass of `TypeError`, so code that catches `TypeError` is unaffected. `jpipe_runner`
+    exports it, so that a library's own observable can refuse its arguments the same way.
+
+### Fixed
+- **An id that designates several elements is reported once** (`V01E`, was `JP006`). The
+  elements it may have meant were also reported as having no step (`JP005`), with a fix
+  that asked for a step they already had; like a conflict, they are now left to the
+  error that explains them.
+- **An import error raised inside a `File(...)` or a `Produced(...)` points at the
+  library's line.** It said `<string>`, the code Python generates for a dataclass,
+  instead.
+
 ## [4.5.0] - 2026-11-24
 
 ### Added

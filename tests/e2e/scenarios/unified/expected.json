@@ -1,5 +1,5 @@
 {
-  "schema_version": "2.1",
+  "schema_version": "3.0",
   "justification": "release",
   "verdict": "pass",
   "strict": false,
@@ -30,7 +30,7 @@
       "bound_by": [
         "argued:suite"
       ],
-      "library_sha256": "9e1b7f322d24f73ef0103aec8787d035102693bf6d00fb5ce274530a8200e73f",
+      "library_sha256": "9741301cdf98b67b3f3f6541ced7d752a502f2d7a38f7eb919c306810f80d82d",
       "observes": [
         "mock/junit.xml"
       ],
@@ -75,7 +75,7 @@
       "bound_by": [
         "argued:testing"
       ],
-      "library_sha256": "9e1b7f322d24f73ef0103aec8787d035102693bf6d00fb5ce274530a8200e73f",
+      "library_sha256": "9741301cdf98b67b3f3f6541ced7d752a502f2d7a38f7eb919c306810f80d82d",
       "observes": [],
       "sources": [],
       "consumes": [
@@ -113,7 +113,7 @@
       "bound_by": [
         "checked:tests"
       ],
-      "library_sha256": "43fbc955d51694168852810c7868378c4d6655505b50aa121373ab25c4216592",
+      "library_sha256": "ff13020fe2d5c715a29259c8fdf303a89ee5c77c7e4254643f2c42215b308934",
       "observes": [
         "mock/junit.xml"
       ],
@@ -158,7 +158,7 @@
       "bound_by": [
         "checked:gates"
       ],
-      "library_sha256": "43fbc955d51694168852810c7868378c4d6655505b50aa121373ab25c4216592",
+      "library_sha256": "ff13020fe2d5c715a29259c8fdf303a89ee5c77c7e4254643f2c42215b308934",
       "observes": [],
       "sources": [],
       "consumes": [
@@ -217,7 +217,7 @@
       "bound_by": [
         "argued:docs"
       ],
-      "library_sha256": "9e1b7f322d24f73ef0103aec8787d035102693bf6d00fb5ce274530a8200e73f",
+      "library_sha256": "9741301cdf98b67b3f3f6541ced7d752a502f2d7a38f7eb919c306810f80d82d",
       "observes": [],
       "sources": [],
       "consumes": [],
@@ -317,7 +317,7 @@
   ],
   "diagnostics": [
     {
-      "code": "JP008",
+      "code": "V06W",
       "severity": "warning",
       "element": "release:unified_0",
       "message": "checked_steps.the_code_is_tested is declared as evidence, for 'checked:tests' in 'checked', which composition made the sub-conclusion 'release:unified_0': it runs as a cross-check of the argument below it",
@@ -325,7 +325,7 @@
       "traceback": null
     },
     {
-      "code": "JP013",
+      "code": "V15W",
       "severity": "warning",
       "element": "release:argued:docs",
       "message": "argued_steps.the_changelog_and_api_docs_are_current ignores 'code_tested', which its supporter 'release:unified_0' produces",

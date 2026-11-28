@@ -4,9 +4,9 @@ JSON or a diagram (ADR-0011).
 A ``RunReport`` is built for every way a run can end, including those in which nothing ran:
 
 - ``RunReport.of(result)``: a run, whether validation let the steps run or not;
-- ``RunReport.refused(error)``: a model the loader refused (JP001 to JP004);
+- ``RunReport.refused(error)``: a model the loader refused (L01E to L04E, L06E);
 - ``RunReport.not_imported(justification, error)``: step libraries that could not be
-  imported (JP020, JP021).
+  imported (I01E to I03E).
 
 It lists the model's elements in topological order, each with its status (``None`` when
 nothing ran), the step bound to it and what that step declares, and what the run observed
@@ -25,7 +25,7 @@ from jpipe_runner.binding import Binding
 from jpipe_runner.dataflow import Received
 from jpipe_runner.diagnostics import Diagnostic, Severity, shown_path
 from jpipe_runner.engine import ElementResult, RunResult, Status, Verdict
-from jpipe_runner.libraries import LibraryLoadError
+from jpipe_runner.libraries import StepLibraryLoadError
 from jpipe_runner.model import Element, InvalidJustificationError, Justification, Kind
 from jpipe_runner.observables import (
     Context,
@@ -271,7 +271,7 @@ class RunReport:
     def not_imported(
         cls,
         justification: Justification,
-        error: LibraryLoadError,
+        error: StepLibraryLoadError,
         *,
         strict: bool = False,
         root: Path = Path(),

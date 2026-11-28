@@ -40,6 +40,7 @@ def test_the_package_exports_the_authoring_api() -> None:
         "Observable",
         "Context",
         "Sighting",
+        "DeclarationError",
         "File",
         "JsonValue",
         "Env",
@@ -630,7 +631,7 @@ def test_the_v3_api_says_what_replaced_it() -> None:
     assert "jpipe_runner.framework" not in sys.modules
 
 
-# --- What a step reads (JP027, ADR-0037) -----------------------------------------------------
+# --- What a step reads (V16W, ADR-0037) -----------------------------------------------------
 
 coverage = 0.9
 """A global with the name of a parameter: reading it is not reading the parameter."""
