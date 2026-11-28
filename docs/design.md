@@ -241,6 +241,7 @@ classDiagram
         class UnreadInput
         class DivergentStepIds
         class AmbiguousSource
+        class DivergentSourceIds
     }
 
     namespace engine {
@@ -378,6 +379,7 @@ classDiagram
     Rule <|-- AmbiguousConsumption
     Rule <|-- DivergentStepIds
     Rule <|-- AmbiguousSource
+    Rule <|-- DivergentSourceIds
     RunResult --> Justification : justification
     RunResult --> BindingTable : bindings
     RunResult --> DataflowTable : dataflow

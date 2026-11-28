@@ -12,9 +12,11 @@ no consumer can see both, and a step that sees both names the one it means.
 A ``DataflowTable`` resolves every input of every bound step once, after binding. It is
 what the rules check (V08E to V15W), what the engine passes to each step, and
 what the report says each step received. An id given as ``by`` designates an element
-as a step's own ids do (ADR-0007), and must designate exactly one: one that designates
-no element is V08E, one that designates several is V09E. Unlike a step's own id, which
-may be meant for another model, a ``by`` belongs to a step that runs in this one.
+as a step's own ids do (ADR-0007). A step that serves several models gives ``by`` one id
+for each: in a model, the ids that designate no element are left out, as a step's own are
+(ADR-0042), and the others must designate exactly one element. ``by`` belongs to a step
+that runs in this model, so none of its ids designating an element is V08E; an id that
+designates several elements is V09E, and ids that designate different elements V17E.
 """
 
 from collections.abc import Iterator
@@ -27,6 +29,7 @@ from jpipe_runner.steps import Input
 
 UNKNOWN_SOURCE = "V08E"
 AMBIGUOUS_SOURCE = "V09E"
+DIVERGENT_SOURCE_IDS = "V17E"
 
 
 @dataclass(frozen=True)
@@ -38,6 +41,8 @@ class Consumption:
     within: Element | None
     """The element ``input.by`` designates, or ``None`` when it has none, or designates
     no element or several."""
+    designator: str | None
+    """The id of ``input.by`` that designates ``within``, as the step gives it."""
     producers: tuple[Binding, ...]
     """Every bound step that produces the variable, in model order."""
     reachable: tuple[Binding, ...]
@@ -49,7 +54,7 @@ class Consumption:
     @property
     def designated(self) -> bool:
         """Whether ``input.by``, if given, designates one element."""
-        return self.input.by is None or self.within is not None
+        return not self.input.by or self.within is not None
 
     @property
     def producer(self) -> Binding | None:
@@ -114,15 +119,18 @@ class DataflowTable:
         problems: list[Diagnostic],
     ) -> Consumption:
         """``wanted``, an input of ``consumer``, with the steps that could provide it."""
-        within = _designated(consumer, wanted, bindings, self._justification.name, problems)
+        designated = _designated(consumer, wanted, bindings, self._justification.name, problems)
+        within, designator = designated if designated is not None else (None, None)
         every = tuple(producers.get(wanted.variable, ()))
         if within is not None:
             reachable = self._named(within, every)
+        elif wanted.by:  # a by that designates no element, or several, names no producer
+            reachable = ()
         else:
-            reachable = () if wanted.by is not None else every
+            reachable = every
         supporting = self._supporters(consumer.element.id)
         candidates = tuple(p for p in reachable if p.element.id in supporting)
-        return Consumption(consumer, wanted, within, every, reachable, candidates)
+        return Consumption(consumer, wanted, within, designator, every, reachable, candidates)
 
     def _supporters(self, element_id: str) -> frozenset[str]:
         """The ids of the elements that support ``element_id``, directly or not."""
@@ -175,36 +183,72 @@ class DataflowTable:
 
 def _designated(
     consumer: Binding, wanted: Input, bindings: BindingTable, model: str, problems: list[Diagnostic]
-) -> Element | None:
-    """The element ``wanted.by`` designates, or ``None`` when it has no ``by``, or one
-    that designates no element or several, which is reported."""
-    if wanted.by is None:
+) -> tuple[Element, str] | None:
+    """The element ``wanted.by`` designates, with the id that designates it, or ``None``
+    when it has no ``by``, or one whose ids designate no element, or several, which is
+    reported. Its ids that designate no element are meant for other models: left out."""
+    if not wanted.by:
         return None
     step, element = consumer.step, consumer.element.id
-    try:
-        within = bindings.resolver.resolve(wanted.by)
-    except AmbiguousIdError as error:
+    found: dict[str, tuple[Element, str]] = {}
+    ambiguous = False
+    for designator in wanted.by:
+        try:
+            within = bindings.resolver.resolve(designator)
+        except AmbiguousIdError as error:
+            ambiguous = True
+            problems.append(
+                Diagnostic(
+                    AMBIGUOUS_SOURCE,
+                    Severity.ERROR,
+                    f"{step.name}: {designator!r}, which names the producer of "
+                    f"{wanted.variable!r} it consumes, designates {len(error.candidates)} "
+                    f"elements: {', '.join(repr(e.id) for e in error.candidates)}",
+                    element=element,
+                    fix="Use a longer, more qualified id in by=..., which designates one element.",
+                )
+            )
+            continue
+        if within is not None:
+            found.setdefault(within.id, (within, designator))
+    if len(found) > 1:
+        ids = ", ".join(repr(each) for each in found)
         problems.append(
             Diagnostic(
-                AMBIGUOUS_SOURCE,
+                DIVERGENT_SOURCE_IDS,
                 Severity.ERROR,
-                f"{step.name}: {wanted.by!r}, which names the producer of "
-                f"{wanted.variable!r} it consumes, designates {len(error.candidates)} "
-                f"elements: {', '.join(repr(e.id) for e in error.candidates)}",
+                f"{step.name}: the ids of by=..., which names the producer of "
+                f"{wanted.variable!r} it consumes, designate {len(found)} elements: {ids}",
                 element=element,
-                fix="Use a longer, more qualified id in by=..., which designates one element.",
+                fix="Give by=... one id for each model the step serves: in one model, they "
+                "must all designate the same element.",
             )
         )
         return None
-    if within is None:
-        problems.append(
-            Diagnostic(
-                UNKNOWN_SOURCE,
-                Severity.ERROR,
-                f"{step.name}: {wanted.by!r}, which names the producer of "
-                f"{wanted.variable!r} it consumes, designates no element of {model!r}",
-                element=element,
-                fix="Name an element of the model in by=..., as the compiler exports its id.",
-            )
+    if found:
+        return next(iter(found.values()))
+    if not ambiguous:
+        problems.append(_unknown(step.name, wanted, model, element))
+    return None
+
+
+def _unknown(step: str, wanted: Input, model: str, element: str) -> Diagnostic:
+    """The V08E of ``wanted``, none of whose ids designates an element of ``model``."""
+    if len(wanted.by) == 1:
+        (designator,) = wanted.by
+        which = f"{designator!r}, which names the producer of {wanted.variable!r} it consumes,"
+    else:
+        listed = ", ".join(map(repr, wanted.by))
+        which = (
+            f"none of {listed}, the ids that name the producer of {wanted.variable!r} it consumes,"
         )
-    return within
+    return Diagnostic(
+        UNKNOWN_SOURCE,
+        Severity.ERROR,
+        f"{step}: {which} designates no element of {model!r}"
+        if len(wanted.by) == 1
+        else f"{step}: {which} designates an element of {model!r}",
+        element=element,
+        fix="Name an element of the model in by=..., as the compiler exports its id. A step "
+        "that serves several models gives one id for each: by=('one:id', 'other:id').",
+    )

@@ -33,7 +33,7 @@ import inspect
 import keyword
 import re
 import sys
-from collections.abc import Callable, Iterable, Iterator, Mapping
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from types import CodeType, ModuleType
@@ -68,11 +68,12 @@ class Produced:
 
     ``by`` is an id as a step's decorator takes one (ADR-0007): it may designate the
     producer itself, or an element it supports, such as the conclusion of the sub-argument
-    the value comes from.
+    the value comes from. A step that serves several models gives one id for each, as its
+    decorator does: in a model, the ids that designate no element are left out (ADR-0042).
     """
 
     variable: str
-    by: str
+    by: str | Sequence[str]
 
     def __post_init__(self) -> None:
         if not _is_name(self.variable):
@@ -80,19 +81,34 @@ class Produced:
                 f"Produced() takes a variable name that is a Python identifier, not "
                 f"{self.variable!r}"
             )
-        if not isinstance(self.by, str) or not self.by.strip():
-            raise DeclarationError(f"Produced(by=...) takes an element id, not {self.by!r}")
+        ids = (self.by,) if isinstance(self.by, str) else self.by
+        if (
+            not isinstance(ids, (tuple, list))
+            or not ids
+            or not all(isinstance(each, str) and each.strip() for each in ids)
+        ):
+            raise DeclarationError(
+                f"Produced(by=...) takes an element id, or a tuple of them, one for each "
+                f"model the step serves, not {self.by!r}"
+            )
+        _no_repeats("Produced", "id", tuple(ids))
+
+    @property
+    def ids(self) -> tuple[str, ...]:
+        """The ids ``by`` gives, one or several."""
+        return (self.by,) if isinstance(self.by, str) else tuple(self.by)
 
 
 @dataclass(frozen=True)
 class Input:
     """A parameter of a step, and the variable it receives (ADR-0031): from the one step
     among the step's supporters that produces it, at or below the element ``by``
-    designates when it is given."""
+    designates when it is given: one of its ids, the others being meant for other models
+    (ADR-0042)."""
 
     parameter: str
     variable: str
-    by: str | None = None
+    by: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -505,7 +521,7 @@ def _inputs(decorator: str, consumes: Consumes) -> tuple[Input, ...]:
                 f"identifiers, not {parameter!r}"
             )
         if isinstance(source, Produced):
-            inputs.append(Input(parameter, source.variable, source.by))
+            inputs.append(Input(parameter, source.variable, source.ids))
         elif _is_name(source):
             inputs.append(Input(parameter, source))
         else:

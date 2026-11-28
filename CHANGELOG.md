@@ -33,6 +33,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   ([ADR-0041](docs/adr/0041-a-step-library-may-implement-more-than-the-model.md)).
 
 ### Added
+- **A `by` names a source in each model the step serves**:
+  `Produced("coverage", by=("release:tests", "service:tests"))`. As for a step's own ids,
+  the ids that designate no element of the model are left out; none designating one is
+  still `V08E`, and ids that designate different elements of one model are a new error,
+  `V17E` `DivergentSourceIds`. A shared step can now narrow its inputs in every model it
+  serves, not only in models whose ids coincide (#207,
+  [ADR-0042](docs/adr/0042-a-by-names-a-source-in-each-model.md)).
 - **Five codes that covered two problems are split**, so that each code has one fix:
   - `L06E`: the file is a template, or has an abstract support (was `JP001`).
   - `V03E`: a step's ids designate several elements (was `JP007`, now `V02E` for an

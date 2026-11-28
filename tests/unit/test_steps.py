@@ -137,11 +137,32 @@ def test_consumes_maps_each_parameter_to_a_variable_or_a_named_producer() -> Non
     step = step_of(gates)
     assert step is not None
     assert step.inputs == (
-        Input("tests", "coverage", "m:a"),
-        Input("docs", "coverage", "m:b"),
+        Input("tests", "coverage", ("m:a",)),
+        Input("docs", "coverage", ("m:b",)),
         Input("release", "version"),
     )
     assert step.consumes == ("coverage", "version")
+
+
+@pytest.mark.parametrize(
+    ("by", "ids"),
+    [
+        pytest.param("m:e", ("m:e",), id="one id"),
+        pytest.param(("release:e", "service:e"), ("release:e", "service:e"), id="a tuple"),
+        pytest.param(["release:e", "service:e"], ("release:e", "service:e"), id="a list"),
+    ],
+)
+def test_produced_takes_an_id_or_one_for_each_model(by: object, ids: tuple[str, ...]) -> None:
+    produced = Produced("coverage", by=by)  # type: ignore[arg-type]
+    assert produced.ids == ids
+
+    @strategy("m:s", consumes={"coverage": produced})
+    def gate(coverage: float) -> Outcome:
+        return Pass()
+
+    step = step_of(gate)
+    assert step is not None
+    assert step.inputs == (Input("coverage", "coverage", ids),)
 
 
 def test_a_list_of_variables_passes_each_to_the_parameter_of_its_name() -> None:
@@ -196,6 +217,10 @@ def test_a_step_may_consume_what_it_produces() -> None:
         pytest.param(lambda: Produced("a-b", by="m:e"), id="produced not a name"),
         pytest.param(lambda: Produced("a", by=""), id="produced by an empty id"),
         pytest.param(lambda: Produced("a", by=1), id="produced by an int"),
+        pytest.param(lambda: Produced("a", by=()), id="produced by no id"),
+        pytest.param(lambda: Produced("a", by=("m:e", "")), id="produced by an empty id among"),
+        pytest.param(lambda: Produced("a", by=("m:e", "m:e")), id="produced by an id twice"),
+        pytest.param(lambda: Produced("a", by={"m:e"}), id="produced by a set"),
     ],
 )
 def test_a_malformed_declaration_is_a_type_error(declare: Callable[[], object]) -> None:

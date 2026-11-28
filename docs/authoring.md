@@ -528,6 +528,35 @@ The JSON report says where each parameter's value came from, in each element's `
 ([The JSON report](report-schema.md#elements)), and the diagram draws one node per value,
 each linked to the steps that receive it.
 
+### A step that serves several models
+
+A step library may implement more than one model: a step gives one id for each, and in a
+model the ids it does not have are left out
+([ADR-0041](adr/0041-a-step-library-may-implement-more-than-the-model.md)). Its `by` does
+the same: give it one id for each model, as a tuple
+([ADR-0042](adr/0042-a-by-names-a-source-in-each-model.md)). An id that both models have,
+such as a tail, needs no tuple:
+
+```python
+@strategy(
+    "release:gate",
+    "service:gate",
+    consumes={
+        "tests": Produced("coverage", by="unit"),
+        "docs": Produced("coverage", by=("release:docs", "service:api_docs")),
+    },
+)
+def both_coverages_clear_the_bar(tests: float, docs: float) -> Outcome:
+    """[strategy] Both coverages clear the bar"""
+    if min(tests, docs) > RELEASE_BAR:
+        return Pass()
+    return Fail(f"coverage is {tests}% for the tests and {docs}% for the documentation")
+```
+
+In each model, the ids of `by` that designate no element are left out, and the others must
+designate one element: none of them is `V08E`, an id that designates several elements
+`V09E`, and ids that designate different elements `V17E`.
+
 ### Step library file names must differ
 
 Each library is imported as the module named after its file

@@ -82,12 +82,15 @@ class UnknownSource(_FromDataflowTable):
     `by` names the part of the argument a consumed value comes from: its producer, or an
     element the producer supports ([ADR-0031](adr/0031-variables-resolve-among-supporters.md)).
     It designates an element as a step's own ids do
-    ([ADR-0007](adr/0007-binding-resolution.md)). A step's own id may be meant for another
-    model, but a `by` belongs to a step that is bound, and runs in this one: without the
-    element it names, nothing says which value the step receives.
+    ([ADR-0007](adr/0007-binding-resolution.md)). A step that serves several models gives
+    `by` one id for each, `by=("release:tests", "service:tests")`, and the ids meant for
+    other models are left out, as its own are
+    ([ADR-0042](adr/0042-a-by-names-a-source-in-each-model.md)). But a `by` belongs to a
+    step that is bound, and runs in this model: when none of its ids designates an element,
+    nothing says which value the step receives.
 
     **Fix:** name an element of the model in `by`, by the id the compiler exports, or a
-    unique tail of it.
+    unique tail of it. A step that serves several models gives one id for each.
     """
 
     code = dataflow.UNKNOWN_SOURCE
@@ -96,7 +99,7 @@ class UnknownSource(_FromDataflowTable):
 
 
 class AmbiguousSource(_FromDataflowTable):
-    """The id a step gives as `by`, in `Produced(variable, by=id)`, is a tail of the ids of
+    """An id a step gives as `by`, in `Produced(variable, by=id)`, is a tail of the ids of
     several elements, so it designates none of them.
 
     As for a step's own ids (`V01E`), an exact match always wins, and a tail that ends the
@@ -110,7 +113,27 @@ class AmbiguousSource(_FromDataflowTable):
 
     code = dataflow.AMBIGUOUS_SOURCE
     severity = Severity.ERROR
-    summary = "A step's `by` designates several elements."
+    summary = "An id of a step's `by` designates several elements."
+
+
+class DivergentSourceIds(_FromDataflowTable):
+    """The ids a step gives as `by`, in `Produced(variable, by=(id, ...))`, designate
+    different elements of the model.
+
+    A step that serves several models gives `by` one id for each
+    ([ADR-0042](adr/0042-a-by-names-a-source-in-each-model.md)): in each model, the ids
+    meant for others designate no element, and are left out. Two ids that designate
+    different elements of one model leave the source of the value undecided, and the
+    runner never picks one. A step's own ids that designate different elements are the
+    same mistake, reported by `V03E`.
+
+    **Fix:** give `by` one id for each model the step serves, so that in each model they
+    all designate the same element.
+    """
+
+    code = dataflow.DIVERGENT_SOURCE_IDS
+    severity = Severity.ERROR
+    summary = "The ids of a step's `by` designate several elements."
 
 
 class DivergentStepIds(_FromBindingTable):
@@ -500,7 +523,7 @@ def _them(names: tuple[str, ...]) -> str:
 def _distinct(ctx: ValidationContext) -> Iterator[Consumption]:
     """Each input of each bound step, once per source: two parameters that receive the same
     variable from the same place are one problem, when there is one."""
-    seen: set[tuple[str, str, str | None]] = set()
+    seen: set[tuple[str, str, tuple[str, ...]]] = set()
     for consumed in ctx.dataflow:
         key = (consumed.consumer.element.id, consumed.input.variable, consumed.input.by)
         if key not in seen:
@@ -510,11 +533,11 @@ def _distinct(ctx: ValidationContext) -> Iterator[Consumption]:
 
 def _unsupported(consumed: Consumption) -> str:
     """What a V12E says of ``consumed``: who produces its variable, if not a supporter."""
-    step, variable, by = consumed.consumer.step.name, consumed.input.variable, consumed.input.by
+    step, variable, by = consumed.consumer.step.name, consumed.input.variable, consumed.designator
     named = consumed.reachable or consumed.producers
     ids = ", ".join(repr(p.element.id) for p in named)
     which = "which does not support it" if len(named) == 1 else "none of which supports it"
-    if by is None:
+    if not consumed.input.by:
         return f"{step} consumes {variable!r}, produced by {ids}, {which}"
     if consumed.within is not None and not consumed.reachable:
         return (
@@ -605,6 +628,7 @@ RULES = RuleSet(
         UnconsumedOutput(),
         StrategyIgnoresUpstreamOutput(),
         UnreadInput(),
+        DivergentSourceIds(),
     ]
 )
 """Every rule, run on every validation."""

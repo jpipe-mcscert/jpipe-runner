@@ -44,7 +44,7 @@ and add a row to this table.
 | [0028](0028-observables-and-file-relative-paths.md) | An evidence observes observables, and a path is relative to the file that declares its step | accepted |
 | [0029](0029-the-runner-draws-the-dataflow.md) | The runner draws one diagram, the dataflow | accepted, amended by [0032](0032-a-run-previews-its-diagram.md) and [0034](0034-a-failure-s-path-through-a-variable-takes-its-status.md) |
 | [0030](0030-a-run-streams-its-events.md) | A run streams its events to a file, one JSON object per line | accepted, amended by [0032](0032-a-run-previews-its-diagram.md) and [0035](0035-an-output-never-overwrites-what-the-run-observes.md) |
-| [0031](0031-variables-resolve-among-supporters.md) | A consumed variable resolves among its consumer's supporters | accepted |
+| [0031](0031-variables-resolve-among-supporters.md) | A consumed variable resolves among its consumer's supporters | accepted, amended by [0042](0042-a-by-names-a-source-in-each-model.md) |
 | [0032](0032-a-run-previews-its-diagram.md) | A run draws its diagram before its first step, and a status never moves it | accepted |
 | [0033](0033-a-value-is-recorded-as-it-was-seen.md) | A value is recorded as it was when the run saw it, even one that cannot be copied | accepted |
 | [0034](0034-a-failure-s-path-through-a-variable-takes-its-status.md) | A failure's path through a variable takes its status | accepted |
@@ -54,4 +54,5 @@ and add a row to this table.
 | [0038](0038-independent-steps-run-together.md) | Independent steps run together, on threads, when asked | accepted |
 | [0039](0039-an-incremental-run-reruns-what-changed.md) | An incremental run reruns what changed since a report, and reuses the rest | accepted |
 | [0040](0040-a-code-says-its-phase-and-severity.md) | A diagnostic code says its phase and its severity | accepted |
-| [0041](0041-a-step-library-may-implement-more-than-the-model.md) | A step library may implement more than the model it runs | accepted |
+| [0041](0041-a-step-library-may-implement-more-than-the-model.md) | A step library may implement more than the model it runs | accepted, amended by [0042](0042-a-by-names-a-source-in-each-model.md) |
+| [0042](0042-a-by-names-a-source-in-each-model.md) | A `by` names the source of a value in each model the step serves | accepted |
