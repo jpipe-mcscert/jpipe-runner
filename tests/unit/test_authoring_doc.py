@@ -118,20 +118,10 @@ def _validated(scenario: str, *modules: types.ModuleType) -> tuple[Diagnostic, .
     return RULES.run(ValidationContext.of(justification, registry)).diagnostics
 
 
-def test_the_page_quotes_two_libraries_with_one_name(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.chdir(tmp_path)
-    for model in ("tested", "documented"):
-        (tmp_path / model).mkdir()
-        (tmp_path / model / "steps.py").write_text("", encoding="utf-8")
-    with (
-        pytest.raises(libraries.StepLibraryLoadError) as error,
-        libraries.imported(["tested/steps.py", "documented/steps.py"]),
-    ):
-        pass
-    (diagnostic,) = error.value.diagnostics
-    assert _quoted(diagnostic) in PAGE
+def test_the_page_names_the_modules_of_libraries_with_one_file_name() -> None:
+    paths = ["tested/steps.py", "documented/steps.py", "release.py"]
+    for path, name in zip(paths, libraries.module_names(map(Path, paths)).values(), strict=True):
+        assert f"| `{path}` | `{name}` |" in PAGE
 
 
 def test_the_page_quotes_an_assembled_model_without_its_strategy() -> None:

@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- **Step libraries with the same file name run together**, instead of being refused
+  (`I01E`, was `JP021`). Each is named after its file and the end of its directory that
+  tells them apart: `tested/steps.py` and `documented/steps.py` are the modules
+  `tested_steps` and `documented_steps`, and their steps are named so in reports. A step
+  library whose file name is unique keeps its name. One that imports another by the name
+  they share, `import steps`, now fails to import (`I02E`): import it by its module's name
+  (#205, [ADR-0043](docs/adr/0043-step-libraries-of-one-file-name-are-named-after-their-directories.md)).
 - **Every diagnostic code is renumbered.** A code now says the phase that reports it and
   its severity, `PnnS`: `L` loading the model, `I` importing the step libraries, `V`
   validation, `R` running a step, then a number within the phase, then `E` for an error

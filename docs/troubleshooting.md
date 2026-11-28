@@ -91,12 +91,14 @@ It stops at its first import, `from jpipe_runner.framework…`, with an `ImportE
 names what replaced it. So does every library the jPipe compiler generated, up to 2.5.0.
 [`migration-v3-v4.md`](migration-v3-v4.md) takes it to version 4.
 
-### Two libraries called `steps.py`
+### `No module named 'steps'`, with two libraries called `steps.py`
 
-Each library is imported as the module named after its file, so two files with the same
-name cannot run together, even from different directories (`I01E`). Name each library
-after its model: `tested_steps.py`, `documented_steps.py`
-([`authoring.md`](authoring.md#step-library-file-names-must-differ)).
+Step libraries with the same file name are each named after the end of their directory
+that tells them apart: `tested/steps.py` is the module `tested_steps`, and
+`documented/steps.py` is `documented_steps`. Neither is `steps`, so a library that imports
+the other by that name fails to import (`I02E`). Import it by its module's name, or name
+each library after its model: `tested_steps.py`, `documented_steps.py`
+([`authoring.md`](authoring.md#step-libraries-with-the-same-file-name)).
 
 ## Running
 

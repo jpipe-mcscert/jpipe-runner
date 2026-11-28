@@ -144,8 +144,9 @@ their fixes.
   only checked that the producer came earlier, so a consumer on another branch could run
   without its value.
 - **A `Pass` carries exactly the values the step declares** (`R04E`, `R05W`).
-- **Two libraries cannot have the same file name** (`I01E`): each is imported as the
-  module named after its file. v3 silently used the first one's functions.
+- **Two libraries with the same file name are told apart** by their directories:
+  `tested/steps.py` is the module `tested_steps`. v3 silently used the first one's
+  functions.
 
 In the other direction, **a warning no longer fails a run**: v3 counted every warning as
 a failure. Only `--strict` counts validation's warnings as errors. A strategy that ignores a value its supporters produce

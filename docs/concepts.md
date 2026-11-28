@@ -61,7 +61,8 @@ decorator returns the function unchanged, so a step can be called directly, in a
 ### Step library
 
 A Python file of [steps](#step), given to the runner with `--library`. Several libraries
-can run together, each imported as the module named after its file.
+can run together, each imported as the module named after its file, and after the end
+of its directory when several have the same file name.
 
 ### Binding
 

@@ -557,18 +557,24 @@ In each model, the ids of `by` that designate no element are left out, and the o
 designate one element: none of them is `V08E`, an id that designates several elements
 `V09E`, and ids that designate different elements `V17E`.
 
-### Step library file names must differ
+### Step libraries with the same file name
 
-Each library is imported as the module named after its file
-([ADR-0020](adr/0020-importing-step-libraries.md)), so two libraries called `steps.py`
-cannot be imported in one run, even from different directories:
+Each step library is imported as the module named after its file
+([ADR-0020](adr/0020-importing-step-libraries.md)): `steps.py` is the module `steps`, and
+reports name its steps `steps.the_test_suite_passes`. Step libraries written apart, for
+separate models, are often all called `steps.py`. When several have the same file name,
+each is named after its file and the end of its directory that tells them apart
+([ADR-0043](adr/0043-step-libraries-of-one-file-name-are-named-after-their-directories.md)):
 
-```
-I01E error: 2 step libraries are named 'steps': tested/steps.py, documented/steps.py
-  fix: Rename the step library's file: its name, without '.py', is the name of its module.
-```
+| Step library | Module |
+|---|---|
+| `tested/steps.py` | `tested_steps` |
+| `documented/steps.py` | `documented_steps` |
+| `release.py` | `release` |
 
-Name each library after its model: `tested_steps.py`, `documented_steps.py`.
+A step library whose file name is unique keeps its name. The others are not the module
+`steps` any more: one that imports another by that name, `import steps`, fails to import
+(`I02E`). Import it by its module's name, or give the files names of their own.
 
 ### `assemble` adds a strategy that no library implements
 
