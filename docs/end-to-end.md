@@ -477,11 +477,11 @@ library may implement more than one model, so a step whose id designates no elem
 only left out of this one, which `-v` logs
 ([ADR-0041](adr/0041-a-step-library-may-implement-more-than-the-model.md)). But the
 evidence it was written for is now without a step, and the value it produced is missing.
-v3 ran without the check; v4 says so:
+v3 ran without the check; v4 says so, and names the id that looks like a typo:
 
 ```
 V04E error [release:e1]: the evidence 'The test suite passes' has no step, so nothing checks it
-  fix: Write its step: @evidence("release:e1").
+  fix: Write its step: @evidence("release:e1"). Or correct the id a step gives it, which designates nothing: steps.the_test_suite_passes gives 'release:e3'.
 V11E error [release:s]: steps.all_release_gates_pass consumes 'tests_pass', which no step produces
   fix: Produce 'tests_pass' in a step that supports this one.
 ```

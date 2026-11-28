@@ -250,6 +250,35 @@ def test_a_symbolic_link_is_named_after_its_own_directory(tmp_path: Path) -> Non
     assert list(module_names(links).values()) == ["tested_steps", "documented_steps"]
 
 
+def test_directories_are_counted_from_the_working_directory(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    project = tmp_path / "my-checkout"
+    project.mkdir()
+    monkeypatch.chdir(project)
+
+    names = module_names([Path("steps.py"), Path("sub/steps.py")])
+
+    assert list(names.values()) == ["steps", "sub_steps"]
+
+
+def test_a_library_told_apart_whose_name_a_python_path_module_has_is_i01e(
+    tmp_path: Path,
+) -> None:
+    _write(tmp_path, "pp/tested_steps.py", "REAL = True\n")
+    files = [_write(tmp_path, "tested/steps.py", ""), _write(tmp_path, "documented/steps.py", "")]
+
+    with (
+        pytest.raises(StepLibraryLoadError) as error,
+        imported(files, python_path=[tmp_path / "pp"]),
+    ):
+        pass
+
+    assert _codes(error) == [UNUSABLE_STEP_LIBRARY_NAME]
+    assert "'tested_steps' is already the name of a module" in error.value.diagnostics[0].message
+    assert not any(type(finder).__name__ == "_TheirNames" for finder in sys.meta_path)
+
+
 def test_a_missing_library_is_a_file_not_found_error(tmp_path: Path) -> None:
     with pytest.raises(FileNotFoundError), imported([tmp_path / "missing.py"]):
         pass

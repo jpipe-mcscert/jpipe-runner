@@ -10,13 +10,18 @@ more: a code never changes meaning, so a retired one is never reused.
 """
 
 from collections.abc import Iterator, Mapping
+from difflib import SequenceMatcher
 
 from jpipe_runner import binding, dataflow
 from jpipe_runner.binding import Binding
 from jpipe_runner.dataflow import Consumption
 from jpipe_runner.diagnostics import Diagnostic, Severity
-from jpipe_runner.model import Kind
+from jpipe_runner.model import Element, Kind
 from jpipe_runner.validation import Rule, RuleSet, ValidationContext
+
+_CLOSE = 0.8
+"""How alike an id left out of the model and an element's id are, at least, for V04E to name
+the first as a likely typo of the second (difflib's ratio)."""
 
 
 class _FromBindingTable(Rule):
@@ -167,7 +172,12 @@ class UnboundElement(Rule):
     several steps claim it, and `V03E` when a step whose ids designate several elements
     does.
 
-    **Fix:** write its step, `@evidence("id")` or `@strategy("id")`.
+    A step whose id is a typo of the element's designates nothing, and is left out of the
+    model ([ADR-0041](adr/0041-a-step-library-may-implement-more-than-the-model.md)): the
+    fix then names that id.
+
+    **Fix:** write its step, `@evidence("id")` or `@strategy("id")`, or correct the id of
+    the step that was meant for it.
     """
 
     code = "V04E"
@@ -182,11 +192,30 @@ class UnboundElement(Rule):
                 ctx.bindings.step_for(element.id) is None
                 and element.id not in ctx.bindings.contested
             ):
+                fix = f'Write its step: {element.kind.decorator}("{element.id}").'
+                if mistyped := _mistyped(element, ctx):
+                    fix += (
+                        f" Or correct the id a step gives it, which designates nothing: {mistyped}."
+                    )
                 yield self.diagnostic(
                     f"the {element.kind} {element.label!r} has no step, so nothing checks it",
                     element=element.id,
-                    fix=f'Write its step: {element.kind.decorator}("{element.id}").',
+                    fix=fix,
                 )
+
+
+def _mistyped(element: Element, ctx: ValidationContext) -> str:
+    """The ids left out of the model (ADR-0041) that look like a typo of ``element``'s:
+    given by a step of its kind, and close to one of its ids, cut to as many segments."""
+    found = []
+    for step, designator in ctx.bindings.left_out:
+        if step.kind is not element.kind:
+            continue
+        segments = designator.count(":") + 1
+        ids = {":".join(each.split(":")[-segments:]) for each in element.ids}
+        if any(SequenceMatcher(None, designator, each).ratio() >= _CLOSE for each in ids):
+            found.append(f"{step.name} gives {designator!r}")
+    return ", ".join(found)
 
 
 class RefinedElement(Rule):

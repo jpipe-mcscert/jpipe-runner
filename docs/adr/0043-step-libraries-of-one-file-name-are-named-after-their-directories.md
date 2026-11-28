@@ -52,6 +52,10 @@ Chosen option: **2, a flat name, for the clashing step libraries only**.
   `tested/steps.py` and `documented/steps.py` are `tested_steps` and `documented_steps`;
   `a/x/steps.py`, `b/x/steps.py` and `c/steps.py` are `a_x_steps`, `b_x_steps` and
   `c_steps`. Their steps are named accordingly in every report.
+- **The directories are counted from the working directory**, the run's root, so that a
+  step library has the same name on every machine, whatever the directory the project
+  was checked out in. One with no directory below the root, such as `steps.py` beside
+  `sub/steps.py`, keeps its file's name: they are `steps` and `sub_steps`.
 - **A flat name, not a dotted one.** `tested.steps` would need a parent module `tested` in
   `sys.modules`, which may clash with a real package (a directory called `tests` is
   common), and `pickle` imports that parent. A flat name needs nothing more than the file's.

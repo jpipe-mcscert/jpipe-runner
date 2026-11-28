@@ -33,12 +33,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   refusing it (`JP015`). A step library may implement more than the model it runs against,
   on purpose: the steps the model does not use are no longer an error, and `-v` logs each
   such id. A typo in the id of an evidence or a strategy is still an error, reported on the
-  element left without a step (`V04E`); a typo in the id of a conclusion's or a
+  element left without a step (`V04E`), whose fix names the id that looks like a typo of
+  the element's; a typo in the id of a conclusion's or a
   sub-conclusion's step, which is optional, is only seen with `-v`
   ([ADR-0041](docs/adr/0041-a-step-library-may-implement-more-than-the-model.md)).
 - **Step libraries with the same file name run together**, instead of being refused
-  (`I01E`, was `JP021`). Each is named after its file and the end of its directory that
-  tells them apart: `tested/steps.py` and `documented/steps.py` are the modules
+  (`I01E`, was `JP021`). Each is named after its file and the end of its directory, from
+  the working directory, that tells them apart: `tested/steps.py` and `documented/steps.py` are the modules
   `tested_steps` and `documented_steps`, and their steps are named so in reports. A step
   library whose file name is unique keeps its name. One that imports another by the name
   they share, `import steps`, now fails to import (`I02E`): import it by its module's name
