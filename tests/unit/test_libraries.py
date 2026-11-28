@@ -174,6 +174,24 @@ def test_a_module_is_named_after_the_fewest_directories_that_tell_it_apart(
     assert list(module_names(files).values()) == names
 
 
+@pytest.mark.parametrize("order", [1, -1], ids=["imported first", "imported later"])
+def test_a_library_told_apart_is_imported_by_its_name_once_whatever_the_order(
+    tmp_path: Path, order: int
+) -> None:
+    files = [
+        _write(tmp_path, "tested/steps.py", "from documented_steps import VALUE\n"),
+        _write(tmp_path, "documented/steps.py", "VALUE = object()\n"),
+    ][::order]
+
+    with imported(files) as modules:
+        tested, documented = sorted(modules, key=lambda module: module.__name__)[::-1]
+        assert (tested.__name__, documented.__name__) == ("tested_steps", "documented_steps")
+        assert tested.VALUE is documented.VALUE
+
+    assert not {"tested_steps", "documented_steps"} & set(sys.modules)
+    assert not any(type(finder).__name__ == "_TheirNames" for finder in sys.meta_path)
+
+
 def test_a_library_importing_a_name_that_clashes_is_i02e(tmp_path: Path) -> None:
     files = [
         _write(tmp_path, "tested/steps.py", "import steps\n"),

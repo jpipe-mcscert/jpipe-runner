@@ -18,6 +18,8 @@ authoring API refused one of its declarations (a ``DeclarationError``), and ``I0
 anything else. The import of a library stops at its first refused declaration.
 """
 
+import importlib.abc
+import importlib.machinery
 import importlib.util
 import logging
 import os
@@ -79,15 +81,38 @@ def imported(
             raise NotADirectoryError(f"the python path {entry} is not a directory")
 
     names = module_names(files)
+    # A step library told apart from another is importable by its module's name from the
+    # start, whatever the order the libraries are given in (ADR-0043).
+    finder = _TheirNames({name: file for file, name in names.items() if name != file.stem})
     saved_path, saved_modules = list(sys.path), set(sys.modules)
     sys.path[:0] = [str(entry) for entry in entries]
+    sys.meta_path.insert(0, finder)
     try:
         if problems := list(_unusable_names(names)):
             raise StepLibraryLoadError(problems)
         yield _import_all(names)
     finally:
+        sys.meta_path.remove(finder)
         sys.path[:] = saved_path
         _forget(set(sys.modules) - saved_modules, set(names.values()), entries)
+
+
+class _TheirNames(importlib.abc.MetaPathFinder):
+    """Finds the step libraries named after their directories, by those names: no
+    directory of ``sys.path`` holds a file called ``tested_steps.py``."""
+
+    def __init__(self, files: dict[str, Path]) -> None:
+        self._files = files
+
+    def find_spec(
+        self, fullname: str, path: object = None, target: object = None
+    ) -> importlib.machinery.ModuleSpec | None:
+        file = self._files.get(fullname)
+        return (
+            None
+            if file is None
+            else importlib.util.spec_from_file_location(fullname, file.resolve())
+        )
 
 
 def module_names(files: Iterable[Path]) -> dict[Path, str]:

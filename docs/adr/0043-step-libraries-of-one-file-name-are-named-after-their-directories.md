@@ -59,6 +59,11 @@ Chosen option: **2, a flat name, for the clashing step libraries only**.
   identifier (a directory called `my-tests`), one that another module already has (a real
   `tested_steps`), or two step libraries that cannot be told apart. Its fix then says to
   rename the file or its directory.
+- **A step library named after its directory is importable by that name from the start
+  of the run**, whatever the order the step libraries are given in: another one may
+  `import documented_steps` before its turn, and it is then imported once, there, not
+  again. No directory of `sys.path` holds a `documented_steps.py`, so the runner finds it
+  itself while the run lasts.
 - **No step library is the module of the bare name** when its file name clashes. One that
   imports another by it, `import steps`, fails as any import of a missing module does
   (`I02E`, `ModuleNotFoundError`): it imports the other by its module's name, or the files
