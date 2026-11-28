@@ -24,12 +24,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A template chain that names an element the model does not have is reported when the
   model is loaded**, as `L05W`, still as a warning, still with validation's diagnostics,
   and still counted as an error by a strict run.
+- **A step whose ids designate no element of the model is left out of the run**, instead of
+  refusing it (`JP015`). A step library may implement more than the model it runs against,
+  on purpose: the steps the model does not use are no longer an error, and `-v` logs each
+  such id. A typo in the id of an evidence or a strategy is still an error, reported on the
+  element left without a step (`V04E`); a typo in the id of a conclusion's or a
+  sub-conclusion's step, which is optional, is only seen with `-v`
+  ([ADR-0041](docs/adr/0041-a-step-library-may-implement-more-than-the-model.md)).
 
 ### Added
-- **Four codes that covered two problems are split**, so that each code has one fix:
+- **Five codes that covered two problems are split**, so that each code has one fix:
   - `L06E`: the file is a template, or has an abstract support (was `JP001`).
   - `V15E`: a step's ids designate several elements (was `JP007`, now `V03E` for an
     element bound by several steps only).
+  - `V16E`: the `by` of a consumption, in `Produced(variable, by=id)`, designates several
+    elements (was `JP006`, now `V02E` for a step's own id only). A `by` that designates
+    no element is `V01E` (was `JP015`).
   - `E06E`: an observable of the step library raised, or did not answer a `Sighting` (was
     `JP019`, now `E01E` for an artifact that cannot be reached only).
   - `I03E`: a step library declares what the authoring API refuses, such as a parameter
@@ -38,6 +48,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     subclass of `TypeError`, so code that catches `TypeError` is unaffected.
 
 ### Fixed
+- **An id that designates several elements is reported once** (`V02E`, was `JP006`). The
+  elements it may have meant were also reported as having no step (`JP005`), with a fix
+  that asked for a step they already had; like a conflict, they are now left to the
+  error that explains them.
 - **An import error raised inside a `File(...)` or a `Produced(...)` points at the
   library's line.** It said `<string>`, the code Python generates for a dataclass,
   instead.

@@ -31,8 +31,8 @@ No rule can be disabled.
 
 | Code | Rule | Severity | Reports |
 |---|---|---|---|
-| [V01E](#v01e-unknownbindingtarget) | `UnknownBindingTarget` | error | An id designates no element of the model. |
-| [V02E](#v02e-ambiguousbinding) | `AmbiguousBinding` | error | An id designates several elements. |
+| [V01E](#v01e-unknownsource) | `UnknownSource` | error | A step's `by` designates no element of the model. |
+| [V02E](#v02e-ambiguousbinding) | `AmbiguousBinding` | error | A step's id designates several elements. |
 | [V03E](#v03e-conflictingbinding) | `ConflictingBinding` | error | An element is bound by several steps. |
 | [V04E](#v04e-unboundelement) | `UnboundElement` | error | An evidence or a strategy has no step. |
 | [V05E](#v05e-incompatiblekind) | `IncompatibleKind` | error | A step's kind differs from its element's, and composition does not explain it. |
@@ -46,20 +46,24 @@ No rule can be disabled.
 | [V13W](#v13w-strategyignoresupstreamoutput) | `StrategyIgnoresUpstreamOutput` | warning | A strategy ignores a value its supporters produce for another step. |
 | [V14W](#v14w-unreadinput) | `UnreadInput` | warning | A step never reads a value it consumes or an artifact it observes. |
 | [V15E](#v15e-divergentstepids) | `DivergentStepIds` | error | A step's ids designate several elements. |
+| [V16E](#v16e-ambiguoussource) | `AmbiguousSource` | error | A step's `by` designates several elements. |
 
-### V01E `UnknownBindingTarget`
+### V01E `UnknownSource`
 
 Severity: **error**.
 
-A step's id designates no element of the model, so the step would never run.
+The id a step gives as `by`, in `Produced(variable, by=id)`, designates no element of
+the model.
 
-v3 ignored such an id silently: a typo meant the check was never run, and nothing said
-so. The step's other ids may still bind it. The id a step gives as `by`, in
-`Produced(variable, by=id)`, must designate an element too: otherwise, nothing says
-which value the step receives.
+`by` names the part of the argument a consumed value comes from: its producer, or an
+element the producer supports ([ADR-0031](adr/0031-variables-resolve-among-supporters.md)).
+It designates an element as a step's own ids do
+([ADR-0007](adr/0007-binding-resolution.md)). A step's own id may be meant for another
+model, but a `by` belongs to a step that is bound, and runs in this one: without the
+element it names, nothing says which value the step receives.
 
-**Fix:** use the id of an element of the model, as the compiler exports it, or a unique
-tail of it.
+**Fix:** name an element of the model in `by`, by the id the compiler exports, or a
+unique tail of it.
 
 ### V02E `AmbiguousBinding`
 
@@ -72,8 +76,9 @@ qualified by the justification's name, or a strictly shorter tail of either, cut
 `:` ([ADR-0007](adr/0007-binding-resolution.md)). An exact match always wins. A tail that
 ends the ids of two elements is not resolved to either: the runner never guesses which
 element a step implements. A tail unique today can become ambiguous when the model
-grows, or is composed with another. The id a step gives as `by`, in
-`Produced(variable, by=id)`, designates an element in the same way.
+grows, or is composed with another. An id that designates no element is not reported:
+a step library may implement more than one model, and the step is left out of this one
+([ADR-0041](adr/0041-a-step-library-may-implement-more-than-the-model.md)).
 
 **Fix:** use a longer id, which designates one element, such as the id the compiler
 exports.
@@ -105,8 +110,9 @@ Evidence and strategies are where an argument is checked: an evidence's step obs
 the world, a strategy's judges what its supporters found. Without a step, the claim
 they stand for would be accepted unchecked. Conclusions and sub-conclusions are
 optional: an unbound one takes its status from what supports it. An element left
-unbound by a conflict is reported instead, by `V03E` when several steps claim it, or
-by `V15E` when a step whose ids designate several elements does.
+unbound by a binding problem is reported by that problem instead: `V02E` when an id
+that may mean it designates several elements, `V03E` when several steps claim it, and
+`V15E` when a step whose ids designate several elements does.
 
 **Fix:** write its step, `@evidence("id")` or `@strategy("id")`.
 
@@ -305,6 +311,21 @@ reported by `V03E`.
 **Fix:** write one function per element. When two elements are checked the same way,
 share the code in a helper, not the step.
 
+### V16E `AmbiguousSource`
+
+Severity: **error**.
+
+The id a step gives as `by`, in `Produced(variable, by=id)`, is a tail of the ids of
+several elements, so it designates none of them.
+
+As for a step's own ids (`V02E`), an exact match always wins, and a tail that ends the
+ids of two elements is not resolved to either: the runner never guesses which part of
+the argument a value comes from. A tail unique today can become ambiguous when the
+model grows, or is composed with another.
+
+**Fix:** use a longer id in `by`, which designates one element, such as the id the
+compiler exports.
+
 ## Codes reported outside validation
 
 A model or a step library that cannot be loaded is not validated, and nothing runs.
@@ -351,7 +372,7 @@ that covered two problems were split in two.
 | JP003 | L03E |  |
 | JP004 | L04E |  |
 | JP005 | V04E |  |
-| JP006 | V02E |  |
+| JP006 | V02E, V16E | a `by` that designates several elements is `V16E` |
 | JP007 | V03E, V15E | a step whose ids designate several elements is `V15E` |
 | JP008 | V06W |  |
 | JP009 | V09E |  |
@@ -360,7 +381,7 @@ that covered two problems were split in two.
 | JP012 | V08E |  |
 | JP013 | V13W |  |
 | JP014 | V10E |  |
-| JP015 | V01E |  |
+| JP015 | V01E | only a `by` that designates no element: a step's own id that designates none is no longer reported, the step is left out ([ADR-0041](adr/0041-a-step-library-may-implement-more-than-the-model.md)) |
 | JP016 | V05E |  |
 | JP017 | E03E |  |
 | JP018 | V07E |  |

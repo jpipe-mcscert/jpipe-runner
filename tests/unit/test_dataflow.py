@@ -89,7 +89,7 @@ def test_a_by_that_designates_no_element_or_several_is_reported() -> None:
     dataflow = table(A_E, B_E, gates)
     assert [(d.code, d.severity, d.element) for d in dataflow.diagnostics] == [
         ("V01E", Severity.ERROR, "m:s"),
-        ("V02E", Severity.ERROR, "m:s"),
+        ("V16E", Severity.ERROR, "m:s"),
     ]
     assert all(not c.designated and not c.candidates for c in dataflow.of("m:s"))
     assert dataflow.received("m:s") == (Received("a", "x", None), Received("b", "x", None))

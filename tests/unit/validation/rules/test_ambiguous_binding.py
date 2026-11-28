@@ -32,7 +32,7 @@ MODEL = model(
     [
         pytest.param([step(EVIDENCE, "e")], [("V02E", Severity.ERROR, None)], id="a shared tail"),
         pytest.param([step(EVIDENCE, "a:e")], [], id="a unique tail"),
-        pytest.param([step(EVIDENCE, "m:x")], [], id="no element: V01E"),
+        pytest.param([step(EVIDENCE, "m:x")], [], id="no element: left out"),
     ],
 )
 def test_an_id_designating_several_elements_is_reported(

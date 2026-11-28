@@ -225,7 +225,7 @@ classDiagram
     }
 
     namespace rules {
-        class UnknownBindingTarget
+        class UnknownSource
         class AmbiguousBinding
         class ConflictingBinding
         class UnboundElement
@@ -240,6 +240,7 @@ classDiagram
         class StrategyIgnoresUpstreamOutput
         class UnreadInput
         class DivergentStepIds
+        class AmbiguousSource
     }
 
     namespace engine {
@@ -371,11 +372,12 @@ classDiagram
     Rule <|-- EvidenceProducesNothing
     Rule <|-- StrategyIgnoresUpstreamOutput
     Rule <|-- ConsumedBeforeProduced
-    Rule <|-- UnknownBindingTarget
+    Rule <|-- UnknownSource
     Rule <|-- IncompatibleKind
     Rule <|-- EvidenceObservesNothing
     Rule <|-- AmbiguousConsumption
     Rule <|-- DivergentStepIds
+    Rule <|-- AmbiguousSource
     RunResult --> Justification : justification
     RunResult --> BindingTable : bindings
     RunResult --> DataflowTable : dataflow
@@ -495,9 +497,10 @@ reports warnings as errors. No rule can be disabled. What the model alone shows 
 unrunnable (`L01E` to `L04E`, `L06E`) is not a rule: the loader refuses it first.
 
 **Every rule is in one module, `rules`, and the reference is generated from it.** Each
-rule is a subclass of `Rule`. The rules about binding (`V01E` to `V03E`, `V15E`) report
-what the `BindingTable` found, under their own code, and what the `DataflowTable` found of
-the ids given as `by`. The rules about data read the `DataflowTable`. A step's
+rule is a subclass of `Rule`. The rules about binding (`V02E`, `V03E`, `V15E`) report
+what the `BindingTable` found, under their own code, and those about the ids given as `by`
+(`V01E`, `V16E`) what the `DataflowTable` found. The rules about data read the
+`DataflowTable`. A step's
 kind is compared with its element's: a difference is a warning (`V06W`) when one of the
 step's ids designates an `Origin` of the element, the element as it was in a model it was
 composed from, with the step's kind there, and an error (`V05E`) otherwise. [`rules.md`](rules.md), the reference
@@ -546,8 +549,10 @@ An exact match always wins, and a tail of two elements' ids is ambiguous rather 
 resolved to either. This is the rule the jPipe compiler uses to shorten the ids it writes
 into a step library, so whatever it writes resolves. A `BindingTable` binds a registry's
 steps to a model's elements one to one, and reports, without stopping, every id that
-designates no element (`V01E`) or several (`V02E`), every element claimed by several
-steps (`V03E`), and every step whose ids designate several elements (`V15E`). The elements of a
+designates several elements (`V02E`), every element claimed by several steps (`V03E`), and
+every step whose ids designate several elements (`V15E`). An id that designates no
+element leaves its step out of the run, since a step library may implement more than one
+model. The elements of a
 conflict are left unbound, and listed as `contested`, so that validation does not report
 them again as unbound.
 

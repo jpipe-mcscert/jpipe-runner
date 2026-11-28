@@ -6,5 +6,5 @@ libraries = ["steps.py"]
 exit_code = 0
 exercises = [
     "segment-suffix binding through an alias",
-    "no V01E",
+    "every step bound, none left out",
 ]

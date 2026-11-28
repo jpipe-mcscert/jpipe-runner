@@ -12,23 +12,21 @@ no consumer can see both, and a step that sees both names the one it means.
 A ``DataflowTable`` resolves every input of every bound step once, after binding. It is
 what the rules check (V08E to V13W), what the engine passes to each step,
 and what the report says each step received. An id given as ``by`` designates an element
-as a step's own ids do (ADR-0007): one that designates no element is V01E, one that
-designates several is V02E.
+as a step's own ids do (ADR-0007), and must designate exactly one: one that designates
+no element is V01E, one that designates several is V16E. Unlike a step's own id, which
+may be meant for another model, a ``by`` belongs to a step that runs in this one.
 """
 
 from collections.abc import Iterator
 from dataclasses import dataclass
 
-from jpipe_runner.binding import (
-    AMBIGUOUS_BINDING,
-    UNKNOWN_BINDING_TARGET,
-    AmbiguousIdError,
-    Binding,
-    BindingTable,
-)
+from jpipe_runner.binding import AmbiguousIdError, Binding, BindingTable
 from jpipe_runner.diagnostics import Diagnostic, Severity
 from jpipe_runner.model import Element, Justification
 from jpipe_runner.steps import Input
+
+UNKNOWN_SOURCE = "V01E"
+AMBIGUOUS_SOURCE = "V16E"
 
 
 @dataclass(frozen=True)
@@ -62,7 +60,7 @@ class Consumption:
     def sources(self) -> tuple[Binding, ...]:
         """The steps it draws on: its candidates, or, when none supports the consumer, the
         producers it names, or when it names none, every producer of its variable. The
-        mistake is then reported on the consumer (V10E, V01E, V02E), not again on each
+        mistake is then reported on the consumer (V10E, V01E, V16E), not again on each
         producer as an unconsumed value (V12W, V08E)."""
         return self.candidates or self.reachable or self.producers
 
@@ -82,7 +80,7 @@ class DataflowTable:
 
     ``consumptions`` are in model order of their consumers, then in the order of each
     step's inputs. ``diagnostics`` are the ids given as ``by`` that designate no element
-    (V01E) or several (V02E).
+    (V01E) or several (V16E).
     """
 
     def __init__(self, justification: Justification, bindings: BindingTable) -> None:
@@ -188,7 +186,7 @@ def _designated(
     except AmbiguousIdError as error:
         problems.append(
             Diagnostic(
-                AMBIGUOUS_BINDING,
+                AMBIGUOUS_SOURCE,
                 Severity.ERROR,
                 f"{step.name}: {wanted.by!r}, which names the producer of "
                 f"{wanted.variable!r} it consumes, designates {len(error.candidates)} "
@@ -201,7 +199,7 @@ def _designated(
     if within is None:
         problems.append(
             Diagnostic(
-                UNKNOWN_BINDING_TARGET,
+                UNKNOWN_SOURCE,
                 Severity.ERROR,
                 f"{step.name}: {wanted.by!r}, which names the producer of "
                 f"{wanted.variable!r} it consumes, designates no element of {model!r}",

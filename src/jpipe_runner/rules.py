@@ -11,7 +11,7 @@ more: a code never changes meaning, so a retired one is never reused.
 
 from collections.abc import Iterator, Mapping
 
-from jpipe_runner import binding
+from jpipe_runner import binding, dataflow
 from jpipe_runner.binding import Binding
 from jpipe_runner.dataflow import Consumption
 from jpipe_runner.diagnostics import Diagnostic, Severity
@@ -20,12 +20,18 @@ from jpipe_runner.validation import Rule, RuleSet, ValidationContext
 
 
 class _FromBindingTable(Rule):
-    """Reports what binding found under this rule's code (ADR-0007): the ids of the steps,
-    and the ids that name a producer with `Produced(variable, by=id)` (ADR-0031)."""
+    """Reports what binding found under this rule's code: the ids of the steps (ADR-0007)."""
 
     def check(self, ctx: ValidationContext) -> Iterator[Diagnostic]:
-        found = (*ctx.bindings.diagnostics, *ctx.dataflow.diagnostics)
-        return (d for d in found if d.code == self.code)
+        return (d for d in ctx.bindings.diagnostics if d.code == self.code)
+
+
+class _FromDataflowTable(Rule):
+    """Reports what the dataflow found under this rule's code: the ids that name the source
+    of a consumed value, with `Produced(variable, by=id)` (ADR-0031)."""
+
+    def check(self, ctx: ValidationContext) -> Iterator[Diagnostic]:
+        return (d for d in ctx.dataflow.diagnostics if d.code == self.code)
 
 
 class AmbiguousBinding(_FromBindingTable):
@@ -36,8 +42,9 @@ class AmbiguousBinding(_FromBindingTable):
     `:` ([ADR-0007](adr/0007-binding-resolution.md)). An exact match always wins. A tail that
     ends the ids of two elements is not resolved to either: the runner never guesses which
     element a step implements. A tail unique today can become ambiguous when the model
-    grows, or is composed with another. The id a step gives as `by`, in
-    `Produced(variable, by=id)`, designates an element in the same way.
+    grows, or is composed with another. An id that designates no element is not reported:
+    a step library may implement more than one model, and the step is left out of this one
+    ([ADR-0041](adr/0041-a-step-library-may-implement-more-than-the-model.md)).
 
     **Fix:** use a longer id, which designates one element, such as the id the compiler
     exports.
@@ -45,7 +52,7 @@ class AmbiguousBinding(_FromBindingTable):
 
     code = binding.AMBIGUOUS_BINDING
     severity = Severity.ERROR
-    summary = "An id designates several elements."
+    summary = "A step's id designates several elements."
 
 
 class ConflictingBinding(_FromBindingTable):
@@ -68,21 +75,42 @@ class ConflictingBinding(_FromBindingTable):
     summary = "An element is bound by several steps."
 
 
-class UnknownBindingTarget(_FromBindingTable):
-    """A step's id designates no element of the model, so the step would never run.
+class UnknownSource(_FromDataflowTable):
+    """The id a step gives as `by`, in `Produced(variable, by=id)`, designates no element of
+    the model.
 
-    v3 ignored such an id silently: a typo meant the check was never run, and nothing said
-    so. The step's other ids may still bind it. The id a step gives as `by`, in
-    `Produced(variable, by=id)`, must designate an element too: otherwise, nothing says
-    which value the step receives.
+    `by` names the part of the argument a consumed value comes from: its producer, or an
+    element the producer supports ([ADR-0031](adr/0031-variables-resolve-among-supporters.md)).
+    It designates an element as a step's own ids do
+    ([ADR-0007](adr/0007-binding-resolution.md)). A step's own id may be meant for another
+    model, but a `by` belongs to a step that is bound, and runs in this one: without the
+    element it names, nothing says which value the step receives.
 
-    **Fix:** use the id of an element of the model, as the compiler exports it, or a unique
-    tail of it.
+    **Fix:** name an element of the model in `by`, by the id the compiler exports, or a
+    unique tail of it.
     """
 
-    code = binding.UNKNOWN_BINDING_TARGET
+    code = dataflow.UNKNOWN_SOURCE
     severity = Severity.ERROR
-    summary = "An id designates no element of the model."
+    summary = "A step's `by` designates no element of the model."
+
+
+class AmbiguousSource(_FromDataflowTable):
+    """The id a step gives as `by`, in `Produced(variable, by=id)`, is a tail of the ids of
+    several elements, so it designates none of them.
+
+    As for a step's own ids (`V02E`), an exact match always wins, and a tail that ends the
+    ids of two elements is not resolved to either: the runner never guesses which part of
+    the argument a value comes from. A tail unique today can become ambiguous when the
+    model grows, or is composed with another.
+
+    **Fix:** use a longer id in `by`, which designates one element, such as the id the
+    compiler exports.
+    """
+
+    code = dataflow.AMBIGUOUS_SOURCE
+    severity = Severity.ERROR
+    summary = "A step's `by` designates several elements."
 
 
 class DivergentStepIds(_FromBindingTable):
@@ -111,8 +139,9 @@ class UnboundElement(Rule):
     the world, a strategy's judges what its supporters found. Without a step, the claim
     they stand for would be accepted unchecked. Conclusions and sub-conclusions are
     optional: an unbound one takes its status from what supports it. An element left
-    unbound by a conflict is reported instead, by `V03E` when several steps claim it, or
-    by `V15E` when a step whose ids designate several elements does.
+    unbound by a binding problem is reported by that problem instead: `V02E` when an id
+    that may mean it designates several elements, `V03E` when several steps claim it, and
+    `V15E` when a step whose ids designate several elements does.
 
     **Fix:** write its step, `@evidence("id")` or `@strategy("id")`.
     """
@@ -559,7 +588,7 @@ class UnreadInput(Rule):
 
 RULES = RuleSet(
     [
-        UnknownBindingTarget(),
+        UnknownSource(),
         AmbiguousBinding(),
         ConflictingBinding(),
         UnboundElement(),
@@ -574,6 +603,7 @@ RULES = RuleSet(
         StrategyIgnoresUpstreamOutput(),
         UnreadInput(),
         DivergentStepIds(),
+        AmbiguousSource(),
     ]
 )
 """Every rule, run on every validation."""

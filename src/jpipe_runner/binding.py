@@ -23,10 +23,14 @@ was written for (ADR-0036). An id qualified by the composed model's name was wri
 against the composed model, so it designates no origin.
 
 A ``BindingTable`` binds a registry's steps to a model's elements, one to one, and reports
-every id that designates no element (V01E) or several (V02E), every element bound by
-several steps (V03E), and every step whose ids designate several elements (V15E).
+every id that designates several elements (V02E), every element bound by several steps
+(V03E), and every step whose ids designate several elements (V15E). An id that designates
+no element is not a problem: a step library may implement more than one model, and the
+step is left out of this one, which ``-v`` logs. A typo is still found, as the evidence or
+strategy that lost its step (V04E).
 """
 
+import logging
 from collections.abc import Iterator
 from dataclasses import dataclass
 from functools import cached_property
@@ -35,10 +39,11 @@ from jpipe_runner.diagnostics import Diagnostic, Severity
 from jpipe_runner.model import Element, Justification, Origin
 from jpipe_runner.steps import Step, StepRegistry
 
-UNKNOWN_BINDING_TARGET = "V01E"
 AMBIGUOUS_BINDING = "V02E"
 CONFLICTING_BINDING = "V03E"
 DIVERGENT_IDS = "V15E"
+
+_LOG = logging.getLogger(__name__)
 
 
 class AmbiguousIdError(LookupError):
@@ -119,7 +124,8 @@ class BindingTable:
 
     Every problem is collected, not raised: ``diagnostics`` lists them in the registry's
     order, and an element or a step involved in a V03E or V15E conflict is left unbound; the
-    elements it concerns are ``contested``. ``bindings`` are in model order.
+    elements it concerns are ``contested``, with the elements a V02E id may have meant,
+    unless another id binds them. ``bindings`` are in model order.
     """
 
     def __init__(self, justification: Justification, registry: StepRegistry) -> None:
@@ -151,7 +157,8 @@ class BindingTable:
                 )
         self._bound = bound
         self._diagnostics = tuple(problems)
-        self._contested = frozenset(contested)
+        # An element an ambiguous id may have meant is bound if another id designates it.
+        self._contested = frozenset(contested - bound.keys())
         self._resolver = resolver
 
     @property
@@ -169,8 +176,9 @@ class BindingTable:
 
     @property
     def contested(self) -> frozenset[str]:
-        """The ids of the elements a V03E or V15E conflict concerns: claimed by several steps, or
-        designated by a step that designates several. None of them is bound."""
+        """The ids of the elements a binding problem concerns: claimed by several steps (V03E),
+        designated by a step that designates several (V15E), or among those an ambiguous id
+        designates (V02E). None of them is bound, and none is reported again as unbound."""
         return self._contested
 
     def binding_for(self, element_id: str) -> Binding | None:
@@ -197,7 +205,8 @@ def _bind(
 ) -> Binding | None:
     """The element all of ``step``'s ids designate, or ``None`` after reporting why not.
 
-    The elements of a step whose ids designate several are added to ``contested``.
+    The elements of a step whose ids designate several, and those an ambiguous id
+    designates, are added to ``contested``.
     """
     targets: dict[str, list[str]] = {}
     elements: dict[str, Element] = {}
@@ -205,6 +214,7 @@ def _bind(
         try:
             element = resolver.resolve(designator)
         except AmbiguousIdError as error:
+            contested.update(candidate.id for candidate in error.candidates)
             problems.append(
                 Diagnostic(
                     AMBIGUOUS_BINDING,
@@ -215,15 +225,8 @@ def _bind(
             )
             continue
         if element is None:
-            problems.append(
-                Diagnostic(
-                    UNKNOWN_BINDING_TARGET,
-                    Severity.ERROR,
-                    f"{step.name}: {designator!r} designates no element of {model!r}, "
-                    f"so the function would never run",
-                    fix="Use the id of an element of the model, as the compiler exports it.",
-                )
-            )
+            # A step library may implement more than this model (ADR-0041).
+            _LOG.info("%s: %r designates no element of %r: left out", step.name, designator, model)
             continue
         targets.setdefault(element.id, []).append(designator)
         elements[element.id] = element

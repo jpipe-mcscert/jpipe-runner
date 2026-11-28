@@ -12,7 +12,16 @@ fails when it is out of date.
 import inspect
 from pathlib import Path
 
-from jpipe_runner import artifacts, binding, engine, libraries, loader, model, outcomes
+from jpipe_runner import (
+    artifacts,
+    binding,
+    dataflow,
+    engine,
+    libraries,
+    loader,
+    model,
+    outcomes,
+)
 from jpipe_runner.diagnostics import Severity
 from jpipe_runner.rules import RETIRED
 from jpipe_runner.validation import Rule, RuleSet
@@ -154,7 +163,7 @@ FORMER_CODES = (
     ("JP003", (model.DANGLING_RELATION,)),
     ("JP004", (model.CYCLE,)),
     ("JP005", ("V04E",)),
-    ("JP006", (binding.AMBIGUOUS_BINDING,)),
+    ("JP006", (binding.AMBIGUOUS_BINDING, dataflow.AMBIGUOUS_SOURCE)),
     ("JP007", (binding.CONFLICTING_BINDING, binding.DIVERGENT_IDS)),
     ("JP008", ("V06W",)),
     ("JP009", ("V09E",)),
@@ -163,7 +172,7 @@ FORMER_CODES = (
     ("JP012", ("V08E",)),
     ("JP013", ("V13W",)),
     ("JP014", ("V10E",)),
-    ("JP015", (binding.UNKNOWN_BINDING_TARGET,)),
+    ("JP015", (dataflow.UNKNOWN_SOURCE,)),
     ("JP016", ("V05E",)),
     ("JP017", (outcomes.NOT_AN_OUTCOME,)),
     ("JP018", ("V07E",)),
@@ -182,7 +191,11 @@ it covered two problems, none when it was retired (ADR-0040)."""
 
 _NOTES = {
     "JP001": "a template is `L06E`",
+    "JP006": "a `by` that designates several elements is `V16E`",
     "JP007": "a step whose ids designate several elements is `V15E`",
+    "JP015": "only a `by` that designates no element: a step's own id that designates none "
+    "is no longer reported, the step is left out "
+    "([ADR-0041](adr/0041-a-step-library-may-implement-more-than-the-model.md))",
     "JP019": "a broken observable is `E06E`",
     "JP020": "a declaration the authoring API refuses is `I03E`",
     "JP026": "reported when the model is loaded",

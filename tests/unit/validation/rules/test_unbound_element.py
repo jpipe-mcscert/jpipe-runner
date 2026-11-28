@@ -46,7 +46,7 @@ ERROR = Severity.ERROR
         pytest.param(
             [step(EVIDENCE, "m:e", "m:s")],
             [],
-            id="one step claiming both: V03E",
+            id="one step claiming both: V15E",
         ),
     ],
 )
@@ -54,3 +54,33 @@ def test_an_evidence_or_strategy_without_a_step_is_reported(
     steps: list[Step], expected: list[Reported]
 ) -> None:
     assert reported(UnboundElement(), context(MODEL, *steps)) == expected
+
+
+TWO_TESTS = model(
+    element("m:unit:tests", EVIDENCE),
+    element("m:system:tests", EVIDENCE),
+    element("m:c", CONCLUSION),
+    relations=[("m:unit:tests", "m:c"), ("m:system:tests", "m:c")],
+)
+
+
+@pytest.mark.parametrize(
+    ("steps", "expected"),
+    [
+        pytest.param([step(EVIDENCE, "tests")], [], id="either meant: V02E"),
+        pytest.param(
+            [step(EVIDENCE, "tests", "unit:tests"), step(EVIDENCE, "m:system:tests", name="g")],
+            [],
+            id="each bound",
+        ),
+        pytest.param(
+            [step(EVIDENCE, "tests", "unit:tests")],
+            [],
+            id="one bound by another id: V02E for the other",
+        ),
+    ],
+)
+def test_an_element_an_ambiguous_id_may_mean_is_reported_by_v02e_only(
+    steps: list[Step], expected: list[Reported]
+) -> None:
+    assert reported(UnboundElement(), context(TWO_TESTS, *steps)) == expected

@@ -136,8 +136,10 @@ their fixes.
   strategy above it judges the facts, not only a verdict.
 - **Binding is one to one** (`V15E`): v3 let one function's ids bind several elements.
   Share the code in a helper, and give each element its own step.
-- **An id that designates no element is an error** (`V01E`): v3 ignored it, so a typo
-  meant the check never ran.
+- **An evidence or a strategy without a step is an error** (`V04E`): v3 ignored an id
+  that designates no element, so a typo meant the check never ran. v4 still leaves out a
+  step whose ids designate no element, since a library may serve several models, but the
+  element it was meant for is reported.
 - **A consumed variable is produced by a step that supports its consumer** (`V10E`): v3
   only checked that the producer came earlier, so a consumer on another branch could run
   without its value.

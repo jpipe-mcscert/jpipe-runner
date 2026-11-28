@@ -20,9 +20,12 @@ audit of the codes and of the places that emit them found four problems:
   whether the model was refused, a step library was, or a step failed.
 - **The code does not say how serious it is.** Whether `JP011` stops a run, or only warns,
   had to be looked up.
-- **Four codes covered two problems each, with different fixes.** `JP001` was a file that
-  is not a model, and also a well-formed template, which cannot be run. `JP007` was an
-  element claimed by several steps, and also a step whose ids designate several elements.
+- **Five codes covered two problems each, with different fixes.** `JP001` was a file that
+  is not a model, and also a well-formed template, which cannot be run. `JP006` was a
+  step's id that designates several elements, and also the `by` of a consumption that
+  does: the step is fixed in one case, the consumption it declares in the other. `JP007`
+  was an element claimed by several steps, and also a step whose ids designate several
+  elements.
   `JP019` was an artifact that cannot be reached, and also an observable of the library
   that raised. `JP020` was a library that crashed on import, and also every declaration
   the authoring API refuses: a decorator without an id, a signature that does not match
@@ -74,9 +77,12 @@ code alone, where the problem was found and whether it stopped the run.
   letter follows: `V12W` would become `V12E`. No code reports `info`; a letter for it is
   left to the decision that introduces one.
 
-The four codes that covered two problems are split, and each new code takes the next free
+The five codes that covered two problems are split, and each new code takes the next free
 number of its phase: a template is `L06E`, a step whose ids designate several elements
-`V15E`, a broken observable `E06E`, and a declaration the authoring API refuses `I03E`.
+`V15E`, a `by` that designates several elements `V16E`, a broken observable `E06E`, and a
+declaration the authoring API refuses `I03E`. `JP015` had the same two cases for an id
+that designates no element: only its `by` stays a problem, as `V01E`
+([ADR-0041](0041-a-step-library-may-implement-more-than-the-model.md)).
 The decorators and observables raise a `DeclarationError` for it, a `TypeError`, so that
 code that catches `TypeError` still does. The template chain's warning becomes `L05W`:
 the model carries it, and validation reports it first, with its own diagnostics, so that a

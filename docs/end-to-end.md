@@ -472,12 +472,18 @@ the panel shows once the run has ended, when the runner deletes the temporary dr
 Mistakes are reported at the earliest stage that can see them, with a code that names the
 problem and, where there is something specific to do, a fix.
 
-**A typo in an id** (`"release:e3"` instead of `"release:e1"`) binds nothing. v3 ignored it
-silently, so the check never ran; v4 says so:
+**A typo in an id** (`"release:e3"` instead of `"release:e1"`) binds nothing. A step
+library may implement more than one model, so a step whose id designates no element is
+only left out of this one, which `-v` logs
+([ADR-0041](adr/0041-a-step-library-may-implement-more-than-the-model.md)). But the
+evidence it was written for is now without a step, and the value it produced is missing.
+v3 ran without the check; v4 says so:
 
 ```
-V01E error: steps.the_test_suite_passes: 'release:e3' designates no element of 'release', so the function would never run
-  fix: Use the id of an element of the model, as the compiler exports it.
+V04E error [release:e1]: the evidence 'The test suite passes' has no step, so nothing checks it
+  fix: Write its step: @evidence("release:e1").
+V09E error [release:s]: steps.all_release_gates_pass consumes 'tests_pass', which no step produces
+  fix: Produce 'tests_pass' in a step that supports this one.
 ```
 
 **A parameter that is not consumed** (the strategy declares `consumes=["tests_pass"]`,

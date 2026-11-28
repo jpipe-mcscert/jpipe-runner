@@ -7,5 +7,5 @@ exit_code = 0
 exercises = [
     "alias binding",
     "several ids on one decorator (was stacked @jpipe_link)",
-    "no V01E",
+    "every step bound, none left out",
 ]

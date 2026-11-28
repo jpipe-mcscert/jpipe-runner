@@ -38,7 +38,7 @@ LOG = {"log": "build/tests.log"}
         ),
         pytest.param([step(EVIDENCE, "m:e", observes=LOG)], [], id="observes a file"),
         pytest.param([step(SUB_CONCLUSION, "m:sc")], [], id="not an evidence"),
-        pytest.param([step(EVIDENCE, "m:x")], [], id="binds nothing: V01E"),
+        pytest.param([step(EVIDENCE, "m:x")], [], id="binds nothing: left out"),
     ],
 )
 def test_an_evidence_observing_nothing_is_an_error(

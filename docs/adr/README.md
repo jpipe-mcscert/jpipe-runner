@@ -23,7 +23,7 @@ and add a row to this table.
 | [0004](0004-sonarcloud-quality-gate.md) | SonarCloud as the quality gate | accepted |
 | [0005](0005-outcomes-as-return-values.md) | Outcomes as return values instead of a `produce` callable | accepted, amended by [0037](0037-a-step-reads-what-it-is-passed.md) |
 | [0006](0006-one-decorator-per-kind.md) | One decorator per kind | accepted |
-| [0007](0007-binding-resolution.md) | Binding resolution, and why elements carry several ids | accepted |
+| [0007](0007-binding-resolution.md) | Binding resolution, and why elements carry several ids | accepted, amended by [0041](0041-a-step-library-may-implement-more-than-the-model.md) |
 | [0008](0008-drop-external-variable-injection.md) | Drop external variable injection | accepted |
 | [0009](0009-separate-registry-from-value-store.md) | Separate the declaration registry from the per-run value store | accepted, amended by [0031](0031-variables-resolve-among-supporters.md) |
 | [0010](0010-diagnostics-as-data-rules-as-objects.md) | Diagnostics as data, rules as objects, real severity levels | accepted, amended by [0040](0040-a-code-says-its-phase-and-severity.md) |
@@ -54,3 +54,4 @@ and add a row to this table.
 | [0038](0038-independent-steps-run-together.md) | Independent steps run together, on threads, when asked | accepted |
 | [0039](0039-an-incremental-run-reruns-what-changed.md) | An incremental run reruns what changed since a report, and reuses the rest | accepted |
 | [0040](0040-a-code-says-its-phase-and-severity.md) | A diagnostic code says its phase and its severity | accepted |
+| [0041](0041-a-step-library-may-implement-more-than-the-model.md) | A step library may implement more than the model it runs | accepted |

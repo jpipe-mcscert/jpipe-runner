@@ -392,10 +392,15 @@ Binding is one to one, and every problem is reported at once:
 
 | Code | Problem |
 |---|---|
-| `V01E` | an id designates no element, so the function would never run |
 | `V02E` | an id designates several elements |
 | `V03E` | an element is implemented by several functions |
 | `V15E` | a function's ids designate several elements |
+
+An id that designates no element is not a problem: one step library may serve several
+models, and a step none of whose ids designates an element of the model is left out of
+the run ([ADR-0041](adr/0041-a-step-library-may-implement-more-than-the-model.md)). `-v`
+logs each such id. A typo in the id of an evidence or a strategy is still found, as the
+element left without a step (`V04E`).
 
 A step may be given **several ids for the same element**. This is what composition
 produces: when models are merged, an element keeps the ids it had in each source, as
@@ -596,7 +601,7 @@ every problem at once. An error stops the run: no step executes. A warning is re
 and the run continues. [`rules.md`](rules.md) describes every check; in short:
 
 - every evidence and every strategy has a step (`V04E`), and ids bind one to one
-  (`V01E` to `V03E`, `V15E`);
+  (`V02E`, `V03E`, `V15E`);
 - a step's decorator is its element's kind (`V05E`), unless composition changed the
   element's kind and the step was written for the element it came from (`V06W`, a
   warning);

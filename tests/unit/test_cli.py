@@ -597,7 +597,8 @@ def test_a_step_bound_to_no_element_is_not_checked(
 
     code, _, err = _main(capsys, "--report", "elsewhere.log", *RELEASE)
 
-    assert code != ExitCode.USAGE, err  # validation then refuses the library: V01E
+    # The step is meant for another model: it is left out of this run, which passes.
+    assert code == ExitCode.OK, err
 
 
 def test_an_output_outside_the_root_is_not_taken_for_a_glob_s(
