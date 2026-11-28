@@ -311,7 +311,7 @@ Justification: release
   - Conclusion  Version 2.0 is ready to ship  # release:c
       not run: release:e1 did not pass
 
-E01E error [release:e1]: mock/junit.xml, observed as 'report', does not exist
+R01E error [release:e1]: mock/junit.xml, observed as 'report', does not exist
   fix: Make sure it exists when the runner runs. A path in observes={...} is relative to the file that declares the step.
 
 4 elements (1 failed, 2 skipped, 1 passed)
@@ -319,8 +319,8 @@ E01E error [release:e1]: mock/junit.xml, observed as 'report', does not exist
 verdict: fail
 ```
 
-A function that raises an exception fails its element in the same way, with `E02E` and
-the traceback from its own code, and so does one that returns `True` (`E03E`). Each
+A function that raises an exception fails its element in the same way, with `R02E` and
+the traceback from its own code, and so does one that returns `True` (`R03E`). Each
 broken step fails its element, and the run goes on, so one run reports them all.
 
 ## 7. Reading the verdict
@@ -502,7 +502,7 @@ I03E error: steps.py at line 35 declares what the authoring API refuses: @strate
 instead:
 
 ```
-E03E error [release:e1]: the step returned True, which is not an outcome
+R03E error [release:e1]: the step returned True, which is not an outcome
   fix: Return Pass() instead of True.
 ```
 

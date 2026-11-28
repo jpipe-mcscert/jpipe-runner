@@ -122,9 +122,9 @@ Justification: release
   - Conclusion  Version 2.0 is ready to ship  # release:c
       not run: release:e1, release:e2 did not pass
 
-E01E error [release:e1]: checks/mock/junit.xml, observed as 'report', does not exist
+R01E error [release:e1]: checks/mock/junit.xml, observed as 'report', does not exist
   fix: Make sure it exists when the runner runs. A path in observes={...} is relative to the file that declares the step.
-E01E error [release:e2]: checks/mock/CHANGELOG.md, observed as 'changelog', does not exist
+R01E error [release:e2]: checks/mock/CHANGELOG.md, observed as 'changelog', does not exist
   fix: Make sure it exists when the runner runs. A path in observes={...} is relative to the file that declares the step.
 
 4 elements (2 failed, 2 skipped)

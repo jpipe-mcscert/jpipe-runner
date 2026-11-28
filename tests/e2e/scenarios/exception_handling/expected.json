@@ -79,7 +79,7 @@
   ],
   "diagnostics": [
     {
-      "code": "E02E",
+      "code": "R02E",
       "severity": "error",
       "element": "S1",
       "message": "the step raised ZeroDivisionError at steps.py, line 17: division by zero",

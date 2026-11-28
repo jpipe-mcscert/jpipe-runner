@@ -8,7 +8,7 @@ from tests.conftest import REPO_ROOT
 from tests.rules_doc import FORMER_CODES, OTHER_CODES, PAGE, PHASES, UPDATE_HINT, render, write
 
 PACKAGE = REPO_ROOT / "src" / "jpipe_runner"
-_QUOTED = re.compile(r"""["']([LIVE]\d{2}[EW])["']""")
+_QUOTED = re.compile(r"""["']([LIVR]\d{2}[EW])["']""")
 _DOCUMENTED = {rule.code for rule in RULES} | {code for code, *_ in OTHER_CODES}
 
 

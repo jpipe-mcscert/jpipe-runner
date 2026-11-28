@@ -64,9 +64,10 @@ code alone, where the problem was found and whether it stopped the run.
 
 - **The phase** is the letter of the stage that reports the problem, in the order a run
   goes through them: `L` loading the model, `I` importing the step libraries, `V`
-  validation, `E` executing a step. A model or a step library refused at `L` or `I` stops
-  everything; an error at `V` stops the run before any step; an error at `E` fails one
-  element.
+  validation, `R` running a step. A model or a step library refused at `L` or `I` stops
+  everything; an error at `V` stops the run before any step; an error at `R` fails one
+  element. A step's phase is `R`, for its run, not `E` for its execution: `E` is a
+  severity, and `E01E` would read as an error twice.
 - **The number** is unique within its phase, whatever the severity: `V06E` and `V06W`
   never both exist. Within a phase, the codes are numbered in the order the runner checks
   them; a code added later takes the next free number.
@@ -79,7 +80,7 @@ code alone, where the problem was found and whether it stopped the run.
 
 The five codes that covered two problems are split, and each new code takes the next free
 number of its phase: a template is `L06E`, a step whose ids designate several elements
-`V15E`, a `by` that designates several elements `V16E`, a broken observable `E06E`, and a
+`V15E`, a `by` that designates several elements `V16E`, a broken observable `R06E`, and a
 declaration the authoring API refuses `I03E`. `JP015` had the same two cases for an id
 that designates no element: only its `by` stays a problem, as `V01E`
 ([ADR-0041](0041-a-step-library-may-implement-more-than-the-model.md)).
@@ -121,7 +122,7 @@ whose last letter must be their severity.
 - `tests/unit/test_rules_doc.py` checks that every code ends with its declared severity,
   that a number is used once per phase, that the numbers of a phase have no gap, that
   validation reports only `V` codes, and that every former code maps to codes that exist.
-- `report.schema.json` requires `^[LIVE][0-9]{2}[EW]$`.
+- `report.schema.json` requires `^[LIVR][0-9]{2}[EW]$`.
 
 ## Pros and Cons of the Options
 
@@ -135,7 +136,7 @@ whose last letter must be their severity.
 ### 2. `PnnS`
 
 - Good, because four characters say the phase, the problem and the severity.
-- Bad, because a bare code such as `E01E` is less distinctive in a search than one with a
+- Bad, because a bare code such as `R01E` is less distinctive in a search than one with a
   prefix.
 
 ### 3. `JP-PnnS`

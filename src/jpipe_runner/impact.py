@@ -70,7 +70,7 @@ _LATER["properties"]["schema_version"] = {
     "pattern": f"^({'|'.join(READ)})\\.[0-9]+$",
 }
 # A report before 3.0 gives the codes of the earlier scheme, JPnnn (ADR-0040).
-_LATER["$defs"]["diagnostic"]["properties"]["code"]["pattern"] = "^(JP[0-9]{3}|[LIVE][0-9]{2}[EW])$"
+_LATER["$defs"]["diagnostic"]["properties"]["code"]["pattern"] = "^(JP[0-9]{3}|[LIVR][0-9]{2}[EW])$"
 _LATER_VALIDATOR = Draft202012Validator(_LATER)
 
 

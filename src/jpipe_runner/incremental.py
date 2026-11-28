@@ -34,7 +34,7 @@ _LOG = logging.getLogger(__name__)
 
 Document = Mapping[str, Any]
 
-_EXECUTION = "E"
+_RUN = "R"
 """The phase of the diagnostics an element reused keeps from the baseline: those of its
 step's run (ADR-0040). Loading and validation run again in every run, so what they report
 is this run's, not the baseline's."""
@@ -223,7 +223,7 @@ def _decoded(
         diagnostics=tuple(
             _diagnostic(each)
             for each in diagnostics
-            if each["element"] == element.id and each["code"].startswith(_EXECUTION)
+            if each["element"] == element.id and each["code"].startswith(_RUN)
         ),
         reused=True,
     )

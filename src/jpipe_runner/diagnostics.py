@@ -8,7 +8,7 @@ while the steps run, an ``ERROR`` fails the element it is about, and the run goe
 ``WARNING`` is reported and changes nothing else.
 
 A code says where and how badly (ADR-0040): ``PnnS``, the phase that reports it (``L``
-loading the model, ``I`` importing the step libraries, ``V`` validation, ``E`` executing a
+loading the model, ``I`` importing the step libraries, ``V`` validation, ``R`` running a
 step), a number unique within the phase, and the severity it is declared with (``E``
 error, ``W`` warning). A strict run reports a ``W`` code as an error: the code keeps the
 severity it is declared with.
@@ -30,7 +30,7 @@ class Severity(StrEnum):
     INFO = "info"
 
 
-CODE = re.compile(r"(?P<phase>[LIVE])(?P<number>[0-9]{2})(?P<severity>[EW])")
+CODE = re.compile(r"(?P<phase>[LIVR])(?P<number>[0-9]{2})(?P<severity>[EW])")
 """A diagnostic's code: its phase, its number within the phase, its declared severity."""
 
 _DECLARED = {"E": Severity.ERROR, "W": Severity.WARNING}
@@ -54,7 +54,7 @@ class Diagnostic:
     fix: str | None = None
     """What to do about it, when there is something specific to say."""
     traceback: TracebackException | None = field(default=None, compare=False, repr=False)
-    """The exception behind it, when there is one: a step that raised (``E02E``), a library
+    """The exception behind it, when there is one: a step that raised (``R02E``), a library
     that failed to import (``I02E``) or declared a step it refused (``I03E``). Trimmed to
     the user's frames by ``user_traceback``. It is not part of what makes two diagnostics
     equal."""

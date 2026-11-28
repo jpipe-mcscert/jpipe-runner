@@ -184,7 +184,7 @@ def test_the_page_quotes_the_run_without_a_test_report(
     result = _run("release_example", ["steps.py"], tmp_path, monkeypatch, remove_report)
     assert _as_run(result) in PAGE
     assert result.validation.diagnostics == ()
-    assert [d.code for d in result.diagnostics] == ["E01E"]
+    assert [d.code for d in result.diagnostics] == ["R01E"]
 
 
 def test_the_page_quotes_the_run_of_the_refined_model(

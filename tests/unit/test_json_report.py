@@ -391,12 +391,12 @@ def _raised() -> BaseException:
 
 
 def test_a_diagnostic_carries_its_traceback_as_frames() -> None:
-    raised = Diagnostic("E02E", Severity.ERROR, "raised", "e", "Fix it.", user_traceback(_raised()))
+    raised = Diagnostic("R02E", Severity.ERROR, "raised", "e", "Fix it.", user_traceback(_raised()))
 
     (written,) = document(RunReport("m", Verdict.FAIL, (), (raised,), root=HERE))["diagnostics"]
 
     assert {key: written[key] for key in ("code", "severity", "element", "message", "fix")} == {
-        "code": "E02E",
+        "code": "R02E",
         "severity": "error",
         "element": "e",
         "message": "raised",

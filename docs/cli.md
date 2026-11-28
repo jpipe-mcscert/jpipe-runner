@@ -233,7 +233,7 @@ together, since an element's events may come between another's.
 
 **It is for libraries written for it.** A library that relies on model order breaks: if
 one step writes a file that an evidence observes, the evidence may run first and fail with
-`E01E`, since nothing in an argument can make an evidence wait for another step. So may a
+`R01E`, since nothing in an argument can make an evidence wait for another step. So may a
 library whose steps change the working directory or the environment. [`authoring.md`](authoring.md#steps-that-run-together) says
 what a step must not do to run with `--jobs`.
 

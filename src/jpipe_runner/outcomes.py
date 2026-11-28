@@ -3,7 +3,7 @@
 A step reports its result by returning ``Pass``, ``Fail`` or ``Skip``. ``Pass`` carries the
 values the step produces, so there is no ``produce`` callable to inject. v3 steps returned
 a ``bool`` and produced values through a ``produce`` parameter. A step that returns
-anything but an outcome is reported with ``E03E`` and told what to return instead.
+anything but an outcome is reported with ``R03E`` and told what to return instead.
 """
 
 from collections.abc import Mapping
@@ -13,7 +13,7 @@ from typing import Any
 
 from jpipe_runner.diagnostics import Diagnostic, Severity
 
-NOT_AN_OUTCOME = "E03E"
+NOT_AN_OUTCOME = "R03E"
 
 _OUTCOMES = "Pass(), Fail(reason) or Skip(reason)"
 
@@ -87,7 +87,7 @@ class NotAnOutcomeError(TypeError):
 def as_outcome(returned: object, element_id: str) -> Outcome:
     """``returned``, the value a step bound to ``element_id`` returned, as an outcome.
 
-    Raises ``NotAnOutcomeError`` (E03E) if it is not one. A ``bool`` is what a v3 step
+    Raises ``NotAnOutcomeError`` (R03E) if it is not one. A ``bool`` is what a v3 step
     returned, so the fix names the outcome that replaces it.
     """
     if isinstance(returned, Outcome):

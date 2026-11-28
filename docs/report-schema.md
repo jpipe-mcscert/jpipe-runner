@@ -169,7 +169,7 @@ Each file an evidence observed, recorded just before its step was called
 | `size` | integer or null | its size in bytes; null if unreachable |
 | `read` | object | `sha256` and `size`, as above, of a file that was read and is unreachable all the same, because what was observed in it was not found, such as a JSON Pointer that designates nothing; absent otherwise |
 
-An unreachable artifact is listed, and the report's diagnostics include its `E01E`, about
+An unreachable artifact is listed, and the report's diagnostics include its `R01E`, about
 that element. `jpipe-runner status` compares a file that has a `read` as it compares a
 reachable one, by its SHA-256. A glob that matched nothing is listed once, under its pattern: its `path` is its
 `declared`. A file that several of the `sources` designate is listed once under each. An element whose step was not
@@ -201,12 +201,12 @@ that is neither a file nor a variable, and says that a new run is needed.
 
 | Field | Type | |
 |---|---|---|
-| `code` | string | `PnnS`, which never changes meaning: its phase (`L`, `I`, `V` or `E`), its number, and the severity it is declared with (`E` or `W`), which a strict run may raise. [`rules.md`](rules.md) lists them all |
+| `code` | string | `PnnS`, which never changes meaning: its phase (`L`, `I`, `V` or `R`), its number, and the severity it is declared with (`E` or `W`), which a strict run may raise. [`rules.md`](rules.md) lists them all |
 | `severity` | `error`, `warning` or `info` | no code reports `info` yet: it is reserved |
 | `element` | string or null | the id of the element it is about, if it is about one |
 | `message` | string | written for people: it may be reworded in any release |
 | `fix` | string or null | what to do about it |
-| `traceback` | object or null | the exception behind an `E02E` (a step raised), an `I02E` (a library failed to import) or an `I03E` (a declaration the authoring API refused) |
+| `traceback` | object or null | the exception behind an `R02E` (a step raised), an `I02E` (a library failed to import) or an `I03E` (a declaration the authoring API refused) |
 
 Validation's diagnostics come first, warnings included, then those of each element, in
 topological order, whatever the number of jobs. A strict run reports validation's warnings as errors, and says so in `strict`.
@@ -494,7 +494,7 @@ A step that raises (the `exception_handling` scenario):
   ],
   "diagnostics": [
     {
-      "code": "E02E",
+      "code": "R02E",
       "severity": "error",
       "element": "S1",
       "message": "the step raised ZeroDivisionError at steps.py, line 17: division by zero",

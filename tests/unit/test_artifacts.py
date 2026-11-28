@@ -1,4 +1,4 @@
-"""Observing the artifacts of an evidence: recorded and injected, or E01E."""
+"""Observing the artifacts of an evidence: recorded and injected, or R01E."""
 
 import hashlib
 import os
@@ -104,7 +104,7 @@ def test_every_artifact_is_observed_in_the_order_declared(tmp_path: Path) -> Non
         pytest.param("src", "src", id="a directory"),
     ],
 )
-def test_an_unreachable_artifact_is_e01e_and_recorded_without_a_digest(
+def test_an_unreachable_artifact_is_r01e_and_recorded_without_a_digest(
     tmp_path: Path, path: str, recorded: str
 ) -> None:
     (tmp_path / "src").mkdir()

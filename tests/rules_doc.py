@@ -30,7 +30,7 @@ from tests.conftest import REPO_ROOT
 PAGE = REPO_ROOT / "docs" / "rules.md"
 UPDATE_HINT = "poetry run pytest --update-goldens"
 
-PHASES = ("L", "I", "V", "E")
+PHASES = ("L", "I", "V", "R")
 """The phases, in the order a run goes through them."""
 
 # The codes reported outside validation: (code, name, severity, when, summary).
@@ -196,7 +196,7 @@ _NOTES = {
     "JP015": "only a `by` that designates no element: a step's own id that designates none "
     "is no longer reported, the step is left out "
     "([ADR-0041](adr/0041-a-step-library-may-implement-more-than-the-model.md))",
-    "JP019": "a broken observable is `E06E`",
+    "JP019": "a broken observable is `R06E`",
     "JP020": "a declaration the authoring API refuses is `I03E`",
     "JP026": "reported when the model is loaded",
 }
@@ -225,7 +225,7 @@ severity it is declared with.
 | `L` | loading the model | The model is refused, and nothing runs. |
 | `I` | importing the step libraries | The step libraries are refused, and nothing runs. |
 | `V` | validation | No step runs. Validation still reports every problem it finds. |
-| `E` | executing a step | The element fails, and the run goes on: what it supports is skipped. |
+| `R` | running a step | The element fails, and the run goes on: what it supports is skipped. |
 
 The last letter is `E` for an **error** and `W` for a **warning**, which is reported and
 changes nothing else. A strict run counts warnings as errors: a `W` code is then reported

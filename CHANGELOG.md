@@ -10,9 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - **Every diagnostic code is renumbered.** A code now says the phase that reports it and
   its severity, `PnnS`: `L` loading the model, `I` importing the step libraries, `V`
-  validation, `E` executing a step, then a number within the phase, then `E` for an error
+  validation, `R` running a step, then a number within the phase, then `E` for an error
   or `W` for a warning. `JP005`, an evidence without a step, is now `V04E`; `JP024`, an
-  undeclared value, is `E05W`. A strict run reports a warning as an error, and the code
+  undeclared value, is `R05W`. A strict run reports a warning as an error, and the code
   keeps its `W`. [`rules.md`](docs/rules.md#codes-before-460) gives the codes that
   replaced each `JPnnn`. A script, CI configuration or test that matches `JPnnn` must be
   updated ([ADR-0040](docs/adr/0040-a-code-says-its-phase-and-severity.md)).
@@ -40,8 +40,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `V16E`: the `by` of a consumption, in `Produced(variable, by=id)`, designates several
     elements (was `JP006`, now `V02E` for a step's own id only). A `by` that designates
     no element is `V01E` (was `JP015`).
-  - `E06E`: an observable of the step library raised, or did not answer a `Sighting` (was
-    `JP019`, now `E01E` for an artifact that cannot be reached only).
+  - `R06E`: an observable of the step library raised, or did not answer a `Sighting` (was
+    `JP019`, now `R01E` for an artifact that cannot be reached only).
   - `I03E`: a step library declares what the authoring API refuses, such as a parameter
     that is neither consumed nor observed (was `JP020`, now `I02E` for a library that
     crashed only). The decorators and observables raise a `DeclarationError` for it, a

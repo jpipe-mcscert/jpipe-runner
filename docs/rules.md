@@ -15,7 +15,7 @@ severity it is declared with.
 | `L` | loading the model | The model is refused, and nothing runs. |
 | `I` | importing the step libraries | The step libraries are refused, and nothing runs. |
 | `V` | validation | No step runs. Validation still reports every problem it finds. |
-| `E` | executing a step | The element fails, and the run goes on: what it supports is skipped. |
+| `R` | running a step | The element fails, and the run goes on: what it supports is skipped. |
 
 The last letter is `E` for an **error** and `W` for a **warning**, which is reported and
 changes nothing else. A strict run counts warnings as errors: a `W` code is then reported
@@ -345,12 +345,12 @@ diagnostics, before them.
 | I01E | `UnusableStepLibraryName` | error | importing the step libraries | A step library's file name cannot be its module's name: another step library or a module has it, or it is not a Python identifier. |
 | I02E | `StepLibraryImportFailed` | error | importing the step libraries | A step library raised an exception when it was imported. |
 | I03E | `DeclarationRefused` | error | importing the step libraries | A step library declares what the authoring API refuses: a decorator without an id, a parameter that is neither consumed nor observed, an observable given a bad path. The step library's import stops at the first. |
-| E01E | `UnreachableArtifact` | error | running a step | An artifact an evidence observes is missing, unreadable or not a regular file, a glob matches no file, or a variable is not set: the step is not called. |
-| E02E | `StepRaised` | error | running a step | A step raised an exception. The traceback is kept. |
-| E03E | `NotAnOutcome` | error | running a step | A step returned something other than `Pass`, `Fail` or `Skip`. |
-| E04E | `DeclaredValueMissing` | error | running a step | A step returned `Pass` without a value it declares it produces: nothing it returned is kept. |
-| E05W | `UndeclaredValue` | warning | running a step | A step returned `Pass` with a value it does not declare: the value is dropped, and the step keeps its status. |
-| E06E | `BrokenObservable` | error | running a step | An observable of the step library raised, or answered something other than a `Sighting`: the step is not called. |
+| R01E | `UnreachableArtifact` | error | running a step | An artifact an evidence observes is missing, unreadable or not a regular file, a glob matches no file, or a variable is not set: the step is not called. |
+| R02E | `StepRaised` | error | running a step | A step raised an exception. The traceback is kept. |
+| R03E | `NotAnOutcome` | error | running a step | A step returned something other than `Pass`, `Fail` or `Skip`. |
+| R04E | `DeclaredValueMissing` | error | running a step | A step returned `Pass` without a value it declares it produces: nothing it returned is kept. |
+| R05W | `UndeclaredValue` | warning | running a step | A step returned `Pass` with a value it does not declare: the value is dropped, and the step keeps its status. |
+| R06E | `BrokenObservable` | error | running a step | An observable of the step library raised, or answered something other than a `Sighting`: the step is not called. |
 
 ## Retired codes
 
@@ -383,14 +383,14 @@ that covered two problems were split in two.
 | JP014 | V10E |  |
 | JP015 | V01E | only a `by` that designates no element: a step's own id that designates none is no longer reported, the step is left out ([ADR-0041](adr/0041-a-step-library-may-implement-more-than-the-model.md)) |
 | JP016 | V05E |  |
-| JP017 | E03E |  |
+| JP017 | R03E |  |
 | JP018 | V07E |  |
-| JP019 | E01E, E06E | a broken observable is `E06E` |
+| JP019 | R01E, R06E | a broken observable is `R06E` |
 | JP020 | I02E, I03E | a declaration the authoring API refuses is `I03E` |
 | JP021 | I01E |  |
-| JP022 | E02E |  |
-| JP023 | E04E |  |
-| JP024 | E05W |  |
+| JP022 | R02E |  |
+| JP023 | R04E |  |
+| JP024 | R05W |  |
 | JP025 | V11E |  |
 | JP026 | L05W | reported when the model is loaded |
 | JP027 | V14W |  |

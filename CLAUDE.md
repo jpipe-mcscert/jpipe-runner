@@ -39,9 +39,9 @@ cli.main                      argv → run | impact | status; exit codes 0–4 (
   ├─ incremental.Baseline     --incremental: what an earlier report lets the run reuse (ADR-0039)
   ├─ engine.run               (ADR-0021)
   │    ├─ validation + rules  the model's warnings, then every rule; V01E–V16E
-  │    ├─ artifacts.observe   what an evidence observes (observables.py), SHA-256; E01E, E06E
-  │    ├─ the step, called    outcomes.as_outcome (E03E), E02E if it raised
-  │    └─ values.ValueStore   values produced in this run; E04E, E05W
+  │    ├─ artifacts.observe   what an evidence observes (observables.py), SHA-256; R01E, R06E
+  │    ├─ the step, called    outcomes.as_outcome (R03E), R02E if it raised
+  │    └─ values.ValueStore   values produced in this run; R04E, R05W
   └─ report.RunReport         → text_report.render, json_report (report.schema.json),
                                 diagram.write (the dataflow, DOT piped to Graphviz's dot, ADR-0029)
 impact                        affected / stale / changed_since, from a JSON report (ADR-0025)
@@ -50,9 +50,9 @@ impact                        affected / stale / changed_since, from a JSON repo
 Key design choices:
 - **Diagnostics are data, rules are objects** (ADR-0010): every problem is a `Diagnostic`
   with a stable code; `docs/rules.md` is generated from `rules.py` and `tests/rules_doc.py`.
-  A code is `PnnS` (ADR-0040): phase `L`/`I`/`V`/`E`, a number unique within the phase,
-  severity `E`/`W`. A new code takes the next free number of its phase; its last letter
-  is its severity.
+  A code is `PnnS` (ADR-0040): phase `L`/`I`/`V`/`R` (load, import, validation, run), a
+  number unique within the phase, severity `E`/`W`. A new code takes the next free number
+  of its phase; its last letter is its severity.
 - **A step returns an outcome** (`Pass(values)`, `Fail(reason)`, `Skip(reason)`,
   ADR-0005); values live in a per-run `ValueStore`, not a global (ADR-0009).
 - **Evidence declares what it observes** (ADR-0018, ADR-0028): each an `Observable`

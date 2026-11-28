@@ -6,10 +6,10 @@ one a step library defines. Before calling its step, the runner asks each one wh
 now. What it answers is recorded, and passed to the step.
 
 An artifact that cannot be reached, a missing or unreadable file, a glob that matches
-nothing, a variable that is not set, is reported with ``E01E``, and the step is not
+nothing, a variable that is not set, is reported with ``R01E``, and the step is not
 called: an observed artifact is never optional. An observable that raises, or answers
 anything but a sighting, is code of the step library that is broken: it is reported with
-``E06E``, and the step is not called either.
+``R06E``, and the step is not called either.
 """
 
 from collections.abc import Iterable, Iterator, Mapping
@@ -23,8 +23,8 @@ from jpipe_runner.observables import HIDDEN, Context, Observation, Sighting, des
 from jpipe_runner.records import snapshot
 from jpipe_runner.steps import Artifact
 
-UNREACHABLE_ARTIFACT = "E01E"
-BROKEN_OBSERVABLE = "E06E"
+UNREACHABLE_ARTIFACT = "R01E"
+BROKEN_OBSERVABLE = "R06E"
 
 _BROKEN_FIX = "Correct the observable: observe() returns a Sighting, and raises nothing."
 
@@ -32,8 +32,8 @@ _BROKEN_FIX = "Correct the observable: observe() returns a Sighting, and raises 
 @dataclass(frozen=True)
 class Observed:
     """The artifacts of one evidence, observed: what was recorded, what to pass to the step,
-    and a diagnostic for each artifact that could not be reached (``E01E``), or whose
-    observable is broken (``E06E``)."""
+    and a diagnostic for each artifact that could not be reached (``R01E``), or whose
+    observable is broken (``R06E``)."""
 
     observations: tuple[Observation, ...]
     arguments: Mapping[str, Any]
@@ -82,7 +82,7 @@ def _recorded(observation: Observation, root: Path) -> Observation:
 def _sighted(artifact: Artifact, declared: str, context: Context) -> tuple[Sighting, str]:
     """What ``artifact``, which the report names ``declared``, is now, and the code of what
     keeps it from being reached. An observable is code of the step library: one that
-    raises, or answers anything but a sighting, is broken (``E06E``), and could not be
+    raises, or answers anything but a sighting, is broken (``R06E``), and could not be
     observed."""
     what = f"{type(artifact.observable).__name__}"
     try:

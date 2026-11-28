@@ -320,12 +320,12 @@ def test_a_failed_element_runs_again_and_a_reused_one_brings_its_warnings(
     calls: list[str] = []
 
     @evidence("e1", observes={"log": "e1.txt"}, produces=["text"])
-    def undeclared(log: Path) -> Outcome:  # returns a value it does not declare: E05W
+    def undeclared(log: Path) -> Outcome:  # returns a value it does not declare: R05W
         calls.append("e1")
         return Pass(text=log.name, extra=1)
 
     @evidence("e2", observes={"log": "e2.txt"}, produces=["path"])
-    def raises(log: Path) -> Outcome:  # as a network that is down would: E02E
+    def raises(log: Path) -> Outcome:  # as a network that is down would: R02E
         calls.append("e2")
         raise RuntimeError(f"cannot read {log.name}")
 

@@ -143,7 +143,7 @@ their fixes.
 - **A consumed variable is produced by a step that supports its consumer** (`V10E`): v3
   only checked that the producer came earlier, so a consumer on another branch could run
   without its value.
-- **A `Pass` carries exactly the values the step declares** (`E04E`, `E05W`).
+- **A `Pass` carries exactly the values the step declares** (`R04E`, `R05W`).
 - **Two libraries cannot have the same file name** (`I01E`): each is imported as the
   module named after its file. v3 silently used the first one's functions.
 
@@ -158,7 +158,7 @@ for another step, an error in v3, is now a warning (`V13W`).
   without the values it never produced. A check meant to be optional should pass with
   what it found ([ADR-0021](adr/0021-execution-semantics.md)).
 - **A step that raises fails its element, and the run goes on**, so one run reports every
-  broken step, each with its traceback (`E02E`). A step that calls `sys.exit()` fails
+  broken step, each with its traceback (`R02E`). A step that calls `sys.exit()` fails
   the same way, rather than ending the run.
 - **A skipped justification is not a failure**: its verdict is `skip`, and the command
   exits 0 unless the run is `--strict`.

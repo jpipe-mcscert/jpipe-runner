@@ -155,13 +155,13 @@ def test_a_long_label_pushes_its_id() -> None:
 
 
 def test_diagnostics_come_before_the_summary_each_with_its_fix() -> None:
-    warning = Diagnostic("E05W", Severity.WARNING, "dropped", element="e1", fix="Declare it.")
+    warning = Diagnostic("R05W", Severity.WARNING, "dropped", element="e1", fix="Declare it.")
     passed = _element("e1", EVIDENCE, "Tests pass", status=Status.PASS)
 
     text = render(RunReport("m", Verdict.PASS, (passed,), (warning,)), colour=True)
 
     assert text.endswith(
-        "\033[33mE05W warning [e1]: dropped\033[0m\n"
+        "\033[33mR05W warning [e1]: dropped\033[0m\n"
         "  fix: Declare it.\n"
         "\n"
         "1 element (1 passed)\n"
@@ -216,7 +216,7 @@ def _raised_from() -> BaseException:
 
 def test_an_exception_is_shown_with_its_traceback_and_cause() -> None:
     trace = user_traceback(_raised_from())
-    raised = Diagnostic("E02E", Severity.ERROR, "the step raised", element="e1", traceback=trace)
+    raised = Diagnostic("R02E", Severity.ERROR, "the step raised", element="e1", traceback=trace)
 
     text = render(RunReport(None, Verdict.FAIL, diagnostics=(raised,), root=HERE))
 

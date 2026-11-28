@@ -165,7 +165,7 @@ def every_module_has_a_report(reports: list[Path], sources: list[Path]) -> Outco
   the library must work on every machine. A `..` after a wildcard is refused.
 - **An observed artifact is never optional.** When the steps run, an artifact that is not
   there or cannot be read, or a glob that matches nothing, fails the evidence without
-  calling it (`E01E`). A check that a file is *absent* does not declare it.
+  calling it (`R01E`). A check that a file is *absent* does not declare it.
 - **Every evidence observes something.** One that observes nothing checks nothing in the
   world, and is an error (`V07E`): a placeholder that returns `Pass()` is fake evidence.
 - **Only evidence observes.** A strategy that needs a file has an evidence inside it:
@@ -250,11 +250,11 @@ parameter. The verdict and the values travelled separately, there was no way to 
 cannot judge", and a failure carried no reason. An outcome carries all three in one value
 ([ADR-0005](adr/0005-outcomes-as-return-values.md)).
 
-A step that still returns a boolean, or nothing, is reported with `E03E`, and told what to
+A step that still returns a boolean, or nothing, is reported with `R03E`, and told what to
 return instead:
 
 ```
-E03E error [release:e1]: the step returned True, which is not an outcome
+R03E error [release:e1]: the step returned True, which is not an outcome
   fix: Return Pass() instead of True.
 ```
 
@@ -295,7 +295,7 @@ none of its steps relies on that order, or on the process being its own:
 - **A step writes nothing another step observes.** Only an evidence observes, and nothing
   supports an evidence, so no argument can say that one evidence runs after the step that
   writes its file: run together, it may read the file before it is written, or half
-  written, and fail with `E01E` or record the wrong hash. Build the file before the run, as
+  written, and fail with `R01E` or record the wrong hash. Build the file before the run, as
   the job that runs `jpipe-runner` does, or let one evidence both write and check it, and
   produce what it found as a value.
 - **A step changes nothing the process shares**: not the working directory (`os.chdir`),
@@ -322,11 +322,11 @@ broken step. What the element supports is skipped.
 
 | Code | The step | |
 |---|---|---|
-| `E02E` | raised an exception | fails; the traceback, from the step's own code, is kept |
-| `E03E` | returned something that is not an outcome, such as `True` | fails |
-| `E01E` | observes an artifact that cannot be reached | fails, without being called |
-| `E04E` | returned `Pass` without a value it declares in `produces` | fails; nothing it returned is kept |
-| `E05W` | returned `Pass` with a value it does not declare | a warning: the value is dropped |
+| `R02E` | raised an exception | fails; the traceback, from the step's own code, is kept |
+| `R03E` | returned something that is not an outcome, such as `True` | fails |
+| `R01E` | observes an artifact that cannot be reached | fails, without being called |
+| `R04E` | returned `Pass` without a value it declares in `produces` | fails; nothing it returned is kept |
+| `R05W` | returned `Pass` with a value it does not declare | a warning: the value is dropped |
 
 Raise only for what is broken. When the check does not hold, return `Fail(reason)`: an
 exception says the step itself could not do its job.
@@ -357,7 +357,7 @@ def every_test_passed(failures: int, tests: int) -> Outcome:
 The evidence fails, and the strategy, which could not be given `tests`, is skipped:
 
 ```
-E04E error [release:e1]: steps.the_test_suite_ran returned Pass without 'tests', which it declares it produces
+R04E error [release:e1]: steps.the_test_suite_ran returned Pass without 'tests', which it declares it produces
   fix: Return Pass(tests=...), or remove 'tests' from produces=[...].
 ```
 

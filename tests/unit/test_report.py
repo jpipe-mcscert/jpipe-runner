@@ -279,10 +279,10 @@ def test_a_diagnostic_without_a_traceback_has_no_trace() -> None:
 
 def test_a_diagnostics_traceback_does_not_make_it_different() -> None:
     traced = Diagnostic(
-        "E02E", Severity.ERROR, "raised", traceback=user_traceback(_caught(KeyError()))
+        "R02E", Severity.ERROR, "raised", traceback=user_traceback(_caught(KeyError()))
     )
 
-    assert traced == Diagnostic("E02E", Severity.ERROR, "raised")
+    assert traced == Diagnostic("R02E", Severity.ERROR, "raised")
 
 
 @pytest.mark.parametrize(
@@ -319,7 +319,7 @@ def unobservable(db: object) -> Outcome:
 def test_an_observable_that_raises_is_reported_under_its_class_name(
     root: Path, dry_run: bool
 ) -> None:
-    """The run reports E01E; building the report must not raise in its turn."""
+    """The run reports R01E; building the report must not raise in its turn."""
     report = _report(root, unobservable, second, gates, dry_run=dry_run)
 
     (e1,) = (element for element in report.elements if element.id == "e1")

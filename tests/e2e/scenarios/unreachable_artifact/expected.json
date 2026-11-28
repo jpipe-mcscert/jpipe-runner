@@ -168,7 +168,7 @@
   ],
   "diagnostics": [
     {
-      "code": "E01E",
+      "code": "R01E",
       "severity": "error",
       "element": "release:e1",
       "message": "mock/junit.xml, observed as 'report', does not exist",

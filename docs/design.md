@@ -134,7 +134,7 @@ arrow is data.
 | [`rules`](../src/jpipe_runner/rules.py) | Every validation rule, one class each, and `RULES`, the rule set every run uses. [`rules.md`](rules.md) is generated from it. |
 | [`engine`](../src/jpipe_runner/engine.py) | Runs a step library against its model: validates it, then calls the steps supporters first, and returns a `RunResult`, each element's `ElementResult` and the verdict, telling a `RunListener` as it goes. Entry point: `run(justification, registry)`. |
 | [`libraries`](../src/jpipe_runner/libraries.py) | Imports a run's step libraries, each as a module named after its file, with the run's python path, and forgets them after the run. Entry point: `imported(libraries, python_path)`. |
-| [`artifacts`](../src/jpipe_runner/artifacts.py) | Observes the artifacts of an evidence just before its step is called: what each was, what the step receives, and an `E01E` for each that could not be reached, or an `E06E` for each whose observable is broken. |
+| [`artifacts`](../src/jpipe_runner/artifacts.py) | Observes the artifacts of an evidence just before its step is called: what each was, what the step receives, and an `R01E` for each that could not be reached, or an `R06E` for each whose observable is broken. |
 | [`observables`](../src/jpipe_runner/observables.py) | What an evidence can observe: the `Observable` a step library derives, the built-in `File`, `JsonValue` and `Env`, the `Context` that anchors a path to the file that declares its step, and what a glob designates. |
 | [`report`](../src/jpipe_runner/report.py) | The `RunReport` of a run, built for every way a run ends, even when nothing ran: each element of the model with its status, its step and what that step declares, observed and produced, then every diagnostic. Entry points: `RunReport.of(result)`, `RunReport.refused(error)`, `RunReport.not_imported(justification, error)`. |
 | [`events`](../src/jpipe_runner/events.py) | The events of a run, written as it goes, one JSON object per line, for a program that shows the run while it runs: the `EventStream`, the engine's `RunListener`, which the command line tells when the run starts and ends. Each element and diagnostic is written as `json_report` writes it, and `events.schema.json` describes the events, referring to `report.schema.json` for those. |
@@ -570,7 +570,7 @@ produces a variable once, and one that it has not produced reads as `UNSET`, whi
 step produces, by variable name; `Fail` carries the reason the check does not hold; `Skip`
 the reason the step declines to judge. Outcomes are frozen, and so are the values of a
 `Pass`. A step that returns anything else, such as the `bool` a v3 step returned, is
-reported with `E03E` by `as_outcome`, and the diagnostic's `fix` names the outcome to
+reported with `R03E` by `as_outcome`, and the diagnostic's `fix` names the outcome to
 return instead.
 
 **What an evidence observes is an `Observable`**
@@ -596,9 +596,9 @@ into one relative to the second: the path the report shows, the one a changed fi
 
 **An evidence's artifacts are observed just before its step is called.**
 `artifacts.observe` asks each observable of the step for its sighting, and returns what
-was `Observed`: the observations, the arguments of the step, and an `E01E` diagnostic for
+was `Observed`: the observations, the arguments of the step, and an `R01E` diagnostic for
 each obstacle. An observable is code of the step library: one that raises, or answers
-anything but a sighting, is broken, and an obstacle too, reported as `E06E`.
+anything but a sighting, is broken, and an obstacle too, reported as `R06E`.
 
 **What a glob designates is defined once**, beside what observes it. `files` lists the
 regular files a glob matches under a root, and `matches` says whether it would match a
@@ -655,14 +655,14 @@ artifacts it observes, observed just before the call. Each `ElementResult` of a 
 element records what its step's parameters receive, as `Received`. Validation makes an
 unset input impossible: a consumed variable resolves to one producer among the consumer's
 supporters (`V09E`, `V10E`, `V11E`), and a `Pass` stores every value its step declares
-or fails (`E04E`). The engine raises a `RuntimeError` rather than pass `UNSET`.
+or fails (`R04E`). The engine raises a `RuntimeError` rather than pass `UNSET`.
 
 **What a step does wrong fails its element, and the run goes on.** An unreachable artifact
-(`E01E`) or a broken observable (`E06E`), for which the step is not called, an exception
-(`E02E`, whose diagnostic carries the traceback, trimmed by `user_traceback`), a value
-that is not an outcome (`E03E`) and a missing declared value (`E04E`) fail the element,
+(`R01E`) or a broken observable (`R06E`), for which the step is not called, an exception
+(`R02E`, whose diagnostic carries the traceback, trimmed by `user_traceback`), a value
+that is not an outcome (`R03E`) and a missing declared value (`R04E`) fail the element,
 with the diagnostic on its `ElementResult`. An
-undeclared value is dropped, with a warning (`E05W`): no step can consume it, so it
+undeclared value is dropped, with a warning (`R05W`): no step can consume it, so it
 changes nothing. What a step produced is recorded on its `ElementResult` as a deep copy,
 taken when it returned, so that a step that changes a value it consumes does not change
 the record; a value that cannot be copied is recorded as its canonical `repr` and type,
@@ -682,7 +682,7 @@ with its status (`None` when nothing ran), the step bound to it, what that step 
 (the artifacts it observes, the variables it consumes and produces, and where each input
 comes from), and what the run
 observed and produced; then every diagnostic, in the order found, and a `Summary` of both.
-A diagnostic about an exception (`I02E`, `I03E`, `E02E`) carries its traceback, which the report
+A diagnostic about an exception (`I02E`, `I03E`, `R02E`) carries its traceback, which the report
 shows as a `Trace`: its frames' files relative to the run's root, and the same on every
 Python version. The text renderer, `text_report.render`, lays a report out for a person, in
 the manner of Cucumber: each element with a symbol for its status, its kind, its label and

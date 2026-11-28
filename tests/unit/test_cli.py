@@ -353,7 +353,7 @@ def test_a_template_chain_naming_an_unknown_element_warns_and_is_drawn_flat(
 def test_a_dry_run_is_valid_and_calls_no_step(
     release: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    (release / "mock" / "junit.xml").unlink()  # a run would fail e1 (E01E)
+    (release / "mock" / "junit.xml").unlink()  # a run would fail e1 (R01E)
 
     code, out, _ = _main(capsys, "--dry-run", "--json", *RELEASE)
 
