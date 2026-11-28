@@ -94,15 +94,29 @@ def _unusable_names(files: list[Path]) -> Iterator[Diagnostic]:
 
 
 def _other_module(name: str, file: Path) -> str | None:
-    """What else ``name`` designates as a module, if anything but ``file``."""
-    if name in sys.modules:
-        return f"the module {sys.modules[name]!r}, already imported"
+    """What else ``name`` designates as a module, if anything but ``file``: ``a module,
+    at <its file>``, ``a package, at <its directory>``, or ``a built-in module``."""
+    if (module := sys.modules.get(name)) is not None:
+        return _described(getattr(module, "__file__", None), getattr(module, "__path__", None))
     spec = importlib.util.find_spec(name)
     if spec is None:
         return None
-    if spec.origin is not None and Path(spec.origin).resolve() == file.resolve():
+    # The origin of a built-in or frozen module is a word ('built-in'), not a file.
+    origin = spec.origin if spec.has_location else None
+    if origin is not None and Path(origin).resolve() == file.resolve():
         return None
-    return f"the module at {spec.origin or 'a package directory'}"
+    return _described(origin, spec.submodule_search_locations)
+
+
+def _described(origin: str | None, locations: Iterable[str] | None) -> str:
+    """A module, from its file (``None`` if it has none) and, for a package, the
+    directories its modules are found in."""
+    if locations is not None:
+        where = Path(origin).parent if origin is not None else next(iter(locations), None)
+        return "a package" + (f", at {where}" if where is not None else "")
+    if origin is not None:
+        return f"a module, at {origin}"
+    return "a built-in module"
 
 
 def _unusable(message: str) -> Diagnostic:

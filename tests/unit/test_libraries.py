@@ -1,5 +1,6 @@
 """Importing step libraries: module names, sys.path, sys.modules, and I02E/I01E (#120)."""
 
+import json
 import sys
 from pathlib import Path
 
@@ -177,6 +178,64 @@ def test_a_name_found_on_the_python_path_is_i01e(tmp_path: Path) -> None:
         pass
 
     assert _codes(error) == [UNUSABLE_STEP_LIBRARY_NAME]
+    assert error.value.diagnostics[0].message == (
+        f"{library}: 'steps' is already the name of a module, at "
+        f"{(tmp_path / 'helpers/steps.py').resolve()}"
+    )
+
+
+def test_a_package_found_on_the_python_path_is_i01e_at_its_directory(tmp_path: Path) -> None:
+    _write(tmp_path, "helpers/steps/__init__.py", "")
+    namespace = tmp_path / "helpers/tools"
+    namespace.mkdir()
+    libraries = [_write(tmp_path, "lib/steps.py", ""), _write(tmp_path, "lib/tools.py", "")]
+
+    with (
+        pytest.raises(StepLibraryLoadError) as error,
+        imported(libraries, python_path=[tmp_path / "helpers"]),
+    ):
+        pass
+
+    assert [d.message for d in error.value.diagnostics] == [
+        f"{libraries[0]}: 'steps' is already the name of a package, at "
+        f"{(tmp_path / 'helpers/steps').resolve()}",
+        f"{libraries[1]}: 'tools' is already the name of a package, at {namespace.resolve()}",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("name", "described"),
+    [
+        pytest.param("sys", "a built-in module", id="built-in, imported"),
+        pytest.param("json", f"a package, at {Path(json.__file__).parent}", id="imported package"),
+    ],
+)
+def test_a_name_python_already_has_is_i01e_and_says_what_has_it(
+    tmp_path: Path, name: str, described: str
+) -> None:
+    library = _write(tmp_path, f"{name}.py", "")
+
+    with pytest.raises(StepLibraryLoadError) as error, imported([library]):
+        pass
+
+    assert error.value.diagnostics[0].message == (
+        f"{library}: {name!r} is already the name of {described}"
+    )
+
+
+def test_a_built_in_module_not_imported_yet_is_i01e(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Found by its spec, whose origin is the word 'built-in', not a file.
+    monkeypatch.delitem(sys.modules, "_imp")
+    library = _write(tmp_path, "_imp.py", "")
+
+    with pytest.raises(StepLibraryLoadError) as error, imported([library]):
+        pass
+
+    assert error.value.diagnostics[0].message == (
+        f"{library}: '_imp' is already the name of a built-in module"
+    )
 
 
 def test_the_library_itself_on_the_python_path_is_no_conflict(tmp_path: Path) -> None:
