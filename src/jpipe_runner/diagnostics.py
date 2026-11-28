@@ -30,7 +30,8 @@ class Severity(StrEnum):
     INFO = "info"
 
 
-CODE = re.compile(r"(?P<phase>[LIVR])(?P<number>[0-9]{2})(?P<severity>[EW])")
+# ASCII: a code's number is two ASCII digits, not any Unicode digit.
+CODE = re.compile(r"(?P<phase>[LIVR])(?P<number>\d{2})(?P<severity>[EW])", re.ASCII)
 """A diagnostic's code: its phase, its number within the phase, its declared severity."""
 
 _DECLARED = {"E": Severity.ERROR, "W": Severity.WARNING}

@@ -225,7 +225,8 @@ class Justification:
         return self._unknown_in_template_chain
 
     @property
-    def warnings(self) -> tuple[Diagnostic, ...]:
+    # A variable-length tuple of diagnostics, not a record: none, or the one it found (S8495).
+    def warnings(self) -> tuple[Diagnostic, ...]:  # NOSONAR
         """What loading the model found wrong without refusing it: a template chain that
         names an element the model does not have (``L05W``). Validation reports them
         first, with its own diagnostics, and a strict run counts them as errors."""
