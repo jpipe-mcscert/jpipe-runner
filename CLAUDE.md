@@ -38,7 +38,7 @@ cli.main                      argv → run | impact | status; exit codes 0–4 (
   │                           I01E–I03E (ADR-0020)
   ├─ incremental.Baseline     --incremental: what an earlier report lets the run reuse (ADR-0039)
   ├─ engine.run               (ADR-0021)
-  │    ├─ validation + rules  the model's warnings, then every rule; L05W, V01E–V16W
+  │    ├─ validation + rules  the model's warnings, then every rule; L05W, V01E–V17E
   │    ├─ artifacts.observe   what an evidence observes (observables.py), SHA-256; R01E, R06E
   │    ├─ the step, called    outcomes.as_outcome (R03E), R02E if it raised
   │    └─ values.ValueStore   values produced in this run; R04E, R05W

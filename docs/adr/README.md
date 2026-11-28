@@ -33,7 +33,7 @@ and add a row to this table.
 | [0016](0016-hide-the-graph-inside-justification.md) | Hide the graph inside `Justification`; no NetworkX type in the public API | accepted, amended by [0010](0010-diagnostics-as-data-rules-as-objects.md) |
 | [0018](0018-evidence-declares-observed-artifacts.md) | Evidence declares the artifacts it observes | accepted, amended by [0019](0019-evidence-observes-files.md) |
 | [0019](0019-evidence-observes-files.md) | Evidence observes files, recorded just before its step runs | accepted |
-| [0020](0020-importing-step-libraries.md) | Import step libraries as modules named after their files, for one run | accepted |
+| [0020](0020-importing-step-libraries.md) | Import step libraries as modules named after their files, for one run | accepted, amended by [0043](0043-step-libraries-of-one-file-name-are-named-after-their-directories.md) |
 | [0021](0021-execution-semantics.md) | Failures and skips propagate as skips; a step's mistakes fail its element | accepted, amended by [0024](0024-dry-run-verdict-and-both-diagrams.md), [0038](0038-independent-steps-run-together.md) and [0039](0039-an-incremental-run-reruns-what-changed.md) |
 | [0022](0022-diagrams-follow-the-compiler.md) | Diagrams follow the compiler's, with a status overlay and a dataflow view | superseded by [0029](0029-the-runner-draws-the-dataflow.md) |
 | [0023](0023-the-command-line.md) | The command line: one command, its subcommands, its outputs and its exit codes | accepted, amended by [0029](0029-the-runner-draws-the-dataflow.md), [0030](0030-a-run-streams-its-events.md) and [0035](0035-an-output-never-overwrites-what-the-run-observes.md) |
@@ -44,7 +44,7 @@ and add a row to this table.
 | [0028](0028-observables-and-file-relative-paths.md) | An evidence observes observables, and a path is relative to the file that declares its step | accepted |
 | [0029](0029-the-runner-draws-the-dataflow.md) | The runner draws one diagram, the dataflow | accepted, amended by [0032](0032-a-run-previews-its-diagram.md) and [0034](0034-a-failure-s-path-through-a-variable-takes-its-status.md) |
 | [0030](0030-a-run-streams-its-events.md) | A run streams its events to a file, one JSON object per line | accepted, amended by [0032](0032-a-run-previews-its-diagram.md) and [0035](0035-an-output-never-overwrites-what-the-run-observes.md) |
-| [0031](0031-variables-resolve-among-supporters.md) | A consumed variable resolves among its consumer's supporters | accepted |
+| [0031](0031-variables-resolve-among-supporters.md) | A consumed variable resolves among its consumer's supporters | accepted, amended by [0042](0042-a-by-names-a-source-in-each-model.md) |
 | [0032](0032-a-run-previews-its-diagram.md) | A run draws its diagram before its first step, and a status never moves it | accepted |
 | [0033](0033-a-value-is-recorded-as-it-was-seen.md) | A value is recorded as it was when the run saw it, even one that cannot be copied | accepted |
 | [0034](0034-a-failure-s-path-through-a-variable-takes-its-status.md) | A failure's path through a variable takes its status | accepted |
@@ -54,4 +54,6 @@ and add a row to this table.
 | [0038](0038-independent-steps-run-together.md) | Independent steps run together, on threads, when asked | accepted |
 | [0039](0039-an-incremental-run-reruns-what-changed.md) | An incremental run reruns what changed since a report, and reuses the rest | accepted |
 | [0040](0040-a-code-says-its-phase-and-severity.md) | A diagnostic code says its phase and its severity | accepted |
-| [0041](0041-a-step-library-may-implement-more-than-the-model.md) | A step library may implement more than the model it runs | accepted |
+| [0041](0041-a-step-library-may-implement-more-than-the-model.md) | A step library may implement more than the model it runs | accepted, amended by [0042](0042-a-by-names-a-source-in-each-model.md) |
+| [0042](0042-a-by-names-a-source-in-each-model.md) | A `by` names the source of a value in each model the step serves | accepted |
+| [0043](0043-step-libraries-of-one-file-name-are-named-after-their-directories.md) | Step libraries of one file name are named after their directories | accepted |

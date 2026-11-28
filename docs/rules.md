@@ -39,7 +39,7 @@ No rule can be disabled.
 | [V06W](#v06w-refinedelement) | `RefinedElement` | warning | A step keeps the kind its element had before composition changed it. |
 | [V07E](#v07e-evidenceobservesnothing) | `EvidenceObservesNothing` | error | An evidence observes no artifact. |
 | [V08E](#v08e-unknownsource) | `UnknownSource` | error | A step's `by` designates no element of the model. |
-| [V09E](#v09e-ambiguoussource) | `AmbiguousSource` | error | A step's `by` designates several elements. |
+| [V09E](#v09e-ambiguoussource) | `AmbiguousSource` | error | An id of a step's `by` designates several elements. |
 | [V10E](#v10e-evidenceproducesnothing) | `EvidenceProducesNothing` | error | An evidence produces no value that another step consumes. |
 | [V11E](#v11e-missingproducer) | `MissingProducer` | error | A step consumes a variable that no step produces. |
 | [V12E](#v12e-consumedbeforeproduced) | `ConsumedBeforeProduced` | error | A step consumes a variable that no step supporting it produces. |
@@ -47,6 +47,7 @@ No rule can be disabled.
 | [V14W](#v14w-unconsumedoutput) | `UnconsumedOutput` | warning | A step produces a variable that no step consumes. |
 | [V15W](#v15w-strategyignoresupstreamoutput) | `StrategyIgnoresUpstreamOutput` | warning | A strategy ignores a value its supporters produce for another step. |
 | [V16W](#v16w-unreadinput) | `UnreadInput` | warning | A step never reads a value it consumes or an artifact it observes. |
+| [V17E](#v17e-divergentsourceids) | `DivergentSourceIds` | error | The ids of a step's `by` designate several elements. |
 
 ### V01E `AmbiguousBinding`
 
@@ -190,18 +191,21 @@ the model.
 `by` names the part of the argument a consumed value comes from: its producer, or an
 element the producer supports ([ADR-0031](adr/0031-variables-resolve-among-supporters.md)).
 It designates an element as a step's own ids do
-([ADR-0007](adr/0007-binding-resolution.md)). A step's own id may be meant for another
-model, but a `by` belongs to a step that is bound, and runs in this one: without the
-element it names, nothing says which value the step receives.
+([ADR-0007](adr/0007-binding-resolution.md)). A step that serves several models gives
+`by` one id for each, `by=("release:tests", "service:tests")`, and the ids meant for
+other models are left out, as its own are
+([ADR-0042](adr/0042-a-by-names-a-source-in-each-model.md)). But a `by` belongs to a
+step that is bound, and runs in this model: when none of its ids designates an element,
+nothing says which value the step receives.
 
 **Fix:** name an element of the model in `by`, by the id the compiler exports, or a
-unique tail of it.
+unique tail of it. A step that serves several models gives one id for each.
 
 ### V09E `AmbiguousSource`
 
 Severity: **error**.
 
-The id a step gives as `by`, in `Produced(variable, by=id)`, is a tail of the ids of
+An id a step gives as `by`, in `Produced(variable, by=id)`, is a tail of the ids of
 several elements, so it designates none of them.
 
 As for a step's own ids (`V01E`), an exact match always wins, and a tail that ends the
@@ -327,6 +331,23 @@ through `**kwargs` cannot be checked by name, and is reported too.
 from the function's parameters. Name as a parameter each input taken through
 `**kwargs`.
 
+### V17E `DivergentSourceIds`
+
+Severity: **error**.
+
+The ids a step gives as `by`, in `Produced(variable, by=(id, ...))`, designate
+different elements of the model.
+
+A step that serves several models gives `by` one id for each
+([ADR-0042](adr/0042-a-by-names-a-source-in-each-model.md)): in each model, the ids
+meant for others designate no element, and are left out. Two ids that designate
+different elements of one model leave the source of the value undecided, and the
+runner never picks one. A step's own ids that designate different elements are the
+same mistake, reported by `V03E`.
+
+**Fix:** give `by` one id for each model the step serves, so that in each model they
+all designate the same element.
+
 ## Codes reported outside validation
 
 A model or a step library that cannot be loaded is not validated, and nothing runs.
@@ -343,7 +364,7 @@ diagnostics, before them.
 | L04E | `Acyclic` | error | loading the model | The relations form a cycle: an element supports itself, directly or not. |
 | L05W | `DanglingTemplateChain` | warning | loading the model | The template chain the compiler wrote names an element that does not exist: the model is loaded, and its diagram drawn without its templates. Compiling it again fixes it. |
 | L06E | `NotRunnable` | error | loading the model | The file is a template, or has an abstract support: run a justification that implements the template instead. |
-| I01E | `UnusableStepLibraryName` | error | importing the step libraries | A step library's file name cannot be its module's name: another step library or a module has it, or it is not a Python identifier. |
+| I01E | `UnusableStepLibraryName` | error | importing the step libraries | A step library's module cannot have the name of its file (and of its directory, when step libraries have the same file name): another step library or a module has it, or it is not a Python identifier. |
 | I02E | `StepLibraryImportFailed` | error | importing the step libraries | A step library raised an exception when it was imported. |
 | I03E | `DeclarationRefused` | error | importing the step libraries | A step library declares what the authoring API refuses: a decorator without an id, a parameter that is neither consumed nor observed, an observable given a bad path. The step library's import stops at the first. |
 | R01E | `UnreachableArtifact` | error | running a step | An artifact an evidence observes is missing, unreadable or not a regular file, a glob matches no file, or a variable is not set: the step is not called. |

@@ -13,8 +13,9 @@ from jpipe_runner.libraries import (
     UNUSABLE_STEP_LIBRARY_NAME,
     StepLibraryLoadError,
     imported,
+    module_names,
 )
-from jpipe_runner.steps import StepRegistry
+from jpipe_runner.steps import StepRegistry, step_of
 
 STEP = """\
 from pathlib import Path
@@ -130,6 +131,125 @@ def test_modules_imported_from_elsewhere_stay_cached(
     monkeypatch.delitem(sys.modules, "installed_package")
 
 
+def test_libraries_with_one_file_name_are_named_after_their_directories(tmp_path: Path) -> None:
+    source = (
+        "from jpipe_runner import Pass, evidence\n"
+        "@evidence('m:e', observes={'log': 'x.log'}, produces=['x'])\n"
+        "def checked(log):\n    return Pass(x=1)\n"
+    )
+    files = [
+        _write(tmp_path, "tested/steps.py", source),
+        _write(tmp_path, "documented/steps.py", source),
+        _write(tmp_path, "release.py", ""),
+    ]
+
+    with imported(files) as modules:
+        assert [module.__name__ for module in modules] == [
+            "tested_steps",
+            "documented_steps",
+            "release",
+        ]
+        assert "steps" not in sys.modules
+        assert step_of(modules[0].checked).name == "tested_steps.checked"  # type: ignore[union-attr]
+
+    assert not {"tested_steps", "documented_steps", "release"} & set(sys.modules)
+
+
+@pytest.mark.parametrize(
+    ("paths", "names"),
+    [
+        pytest.param(["a/steps.py", "b/steps.py"], ["a_steps", "b_steps"], id="one directory"),
+        pytest.param(
+            ["a/x/steps.py", "b/x/steps.py", "c/steps.py"],
+            ["a_x_steps", "b_x_steps", "c_steps"],
+            id="as few directories as tell each apart",
+        ),
+        pytest.param(["a/steps.py", "b/other.py"], ["steps", "other"], id="no clash"),
+    ],
+)
+def test_a_module_is_named_after_the_fewest_directories_that_tell_it_apart(
+    tmp_path: Path, paths: list[str], names: list[str]
+) -> None:
+    files = [tmp_path / path for path in paths]
+    assert list(module_names(files).values()) == names
+
+
+@pytest.mark.parametrize("order", [1, -1], ids=["imported first", "imported later"])
+def test_a_library_told_apart_is_imported_by_its_name_once_whatever_the_order(
+    tmp_path: Path, order: int
+) -> None:
+    files = [
+        _write(tmp_path, "tested/steps.py", "from documented_steps import VALUE\n"),
+        _write(tmp_path, "documented/steps.py", "VALUE = object()\n"),
+    ][::order]
+
+    with imported(files) as modules:
+        tested, documented = sorted(modules, key=lambda module: module.__name__)[::-1]
+        assert (tested.__name__, documented.__name__) == ("tested_steps", "documented_steps")
+        assert tested.VALUE is documented.VALUE
+
+    assert not {"tested_steps", "documented_steps"} & set(sys.modules)
+    assert not any(type(finder).__name__ == "_TheirNames" for finder in sys.meta_path)
+
+
+def test_a_library_importing_a_name_that_clashes_is_i02e(tmp_path: Path) -> None:
+    files = [
+        _write(tmp_path, "tested/steps.py", "import steps\n"),
+        _write(tmp_path, "documented/steps.py", ""),
+    ]
+
+    with pytest.raises(StepLibraryLoadError) as error, imported(files):
+        pass
+
+    assert _codes(error) == [STEP_LIBRARY_IMPORT_FAILED]
+    assert "No module named 'steps'" in error.value.diagnostics[0].message
+
+
+def test_a_module_on_the_python_path_with_a_clashing_name_is_another_module(
+    tmp_path: Path,
+) -> None:
+    _write(tmp_path, "helpers/steps.py", "")
+    files = [_write(tmp_path, "a/steps.py", ""), _write(tmp_path, "b/steps.py", "")]
+
+    with imported(files, python_path=[tmp_path / "helpers"]) as modules:
+        assert [module.__name__ for module in modules] == ["a_steps", "b_steps"]
+
+
+def test_a_library_told_apart_but_on_the_python_path_under_its_file_name_is_i01e(
+    tmp_path: Path,
+) -> None:
+    files = [_write(tmp_path, "tested/steps.py", ""), _write(tmp_path, "documented/steps.py", "")]
+
+    with (
+        pytest.raises(StepLibraryLoadError) as error,
+        imported(files, python_path=[tmp_path / "tested"]),
+    ):
+        pass
+
+    assert _codes(error) == [UNUSABLE_STEP_LIBRARY_NAME]
+    assert "it is also found as 'steps'" in error.value.diagnostics[0].message
+
+
+def test_a_library_given_twice_by_two_paths_is_imported_once(tmp_path: Path) -> None:
+    library = _write(tmp_path, "a/steps.py", "")
+
+    with imported([library, tmp_path / "a" / ".." / "a" / "steps.py"]) as modules:
+        assert [module.__name__ for module in modules] == ["steps"]
+
+
+def test_a_symbolic_link_is_named_after_its_own_directory(tmp_path: Path) -> None:
+    vendor = [_write(tmp_path, "vendor/a/steps.py", ""), _write(tmp_path, "vendor/b/steps.py", "")]
+    links = [tmp_path / "tested" / "steps.py", tmp_path / "documented" / "steps.py"]
+    for link, target in zip(links, vendor, strict=True):
+        link.parent.mkdir()
+        try:
+            link.symlink_to(target)
+        except OSError:  # pragma: no cover - a file system without symbolic links
+            pytest.skip("symbolic links are not supported here")
+
+    assert list(module_names(links).values()) == ["tested_steps", "documented_steps"]
+
+
 def test_a_missing_library_is_a_file_not_found_error(tmp_path: Path) -> None:
     with pytest.raises(FileNotFoundError), imported([tmp_path / "missing.py"]):
         pass
@@ -145,8 +265,8 @@ def test_a_python_path_that_is_not_a_directory_is_refused(tmp_path: Path) -> Non
 @pytest.mark.parametrize(
     ("names", "sources"),
     [
-        pytest.param(["a/steps.py", "b/steps.py"], ["", ""], id="two libraries, one name"),
         pytest.param(["json.py"], [""], id="an imported module's name"),
+        pytest.param(["my-a/steps.py", "b/steps.py"], ["", ""], id="a directory not a name"),
         pytest.param(["my-steps.py"], [""], id="not an identifier"),
     ],
 )

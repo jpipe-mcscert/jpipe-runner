@@ -147,3 +147,33 @@ def test_two_parameters_receiving_one_ambiguous_variable_are_one_problem() -> No
         "Name the one each parameter means, keeping the other entries of consumes: "
         '"a": Produced("x", by="m:a:e"), "b": Produced("x", by="m:a:e").'
     )
+
+
+def _fix(*steps: Step) -> str:
+    (diagnostic,) = AmbiguousConsumption().check(context(MODEL, *SOURCES, *steps))
+    assert diagnostic.fix is not None
+    return diagnostic.fix
+
+
+def test_the_fix_keeps_the_ids_of_by_meant_for_other_models() -> None:
+    shared = step(STRATEGY, "m:s", consumes={"x": Produced("x", by=("m:s", "other:s"))})
+    assert 'Produced("x", by=("m:a:e", "other:s"))' in _fix(shared)
+
+
+def test_the_fix_says_a_step_that_serves_other_models_gives_one_id_for_each() -> None:
+    shared = step(STRATEGY, "m:s", "other:s", consumes=["x"], name="s")
+    assert _fix(shared).endswith("A step that serves several models gives by=... one id for each.")
+
+
+def test_two_parameters_whose_by_gives_the_same_ids_in_another_order_are_one_source() -> None:
+    both = step(
+        STRATEGY,
+        "m:s",
+        consumes={
+            "a": Produced("x", by=("m:s", "other:s")),
+            "b": Produced("x", by=("other:s", "m:s")),
+        },
+    )
+    fix = _fix(both)
+    assert '"a": Produced' in fix
+    assert '"b": Produced' in fix

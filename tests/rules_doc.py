@@ -90,8 +90,9 @@ OTHER_CODES = (
         "UnusableStepLibraryName",
         Severity.ERROR,
         _IMPORTING,
-        "A step library's file name cannot be its module's name: another step library or "
-        "a module has it, or it is not a Python identifier.",
+        "A step library's module cannot have the name of its file (and of its directory, "
+        "when step libraries have the same file name): another step library or a module has "
+        "it, or it is not a Python identifier.",
     ),
     (
         libraries.STEP_LIBRARY_IMPORT_FAILED,

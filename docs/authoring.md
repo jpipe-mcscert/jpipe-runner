@@ -528,18 +528,53 @@ The JSON report says where each parameter's value came from, in each element's `
 ([The JSON report](report-schema.md#elements)), and the diagram draws one node per value,
 each linked to the steps that receive it.
 
-### Step library file names must differ
+### A step that serves several models
 
-Each library is imported as the module named after its file
-([ADR-0020](adr/0020-importing-step-libraries.md)), so two libraries called `steps.py`
-cannot be imported in one run, even from different directories:
+A step library may implement more than one model: a step gives one id for each, and in a
+model the ids it does not have are left out
+([ADR-0041](adr/0041-a-step-library-may-implement-more-than-the-model.md)). Its `by` does
+the same: give it one id for each model, as a tuple
+([ADR-0042](adr/0042-a-by-names-a-source-in-each-model.md)). An id that both models have,
+such as a tail, needs no tuple:
 
+```python
+@strategy(
+    "release:gate",
+    "service:gate",
+    consumes={
+        "tests": Produced("coverage", by="unit"),
+        "docs": Produced("coverage", by=("release:docs", "service:api_docs")),
+    },
+)
+def both_coverages_clear_the_bar(tests: float, docs: float) -> Outcome:
+    """[strategy] Both coverages clear the bar"""
+    if min(tests, docs) > RELEASE_BAR:
+        return Pass()
+    return Fail(f"coverage is {tests}% for the tests and {docs}% for the documentation")
 ```
-I01E error: 2 step libraries are named 'steps': tested/steps.py, documented/steps.py
-  fix: Rename the step library's file: its name, without '.py', is the name of its module.
-```
 
-Name each library after its model: `tested_steps.py`, `documented_steps.py`.
+In each model, the ids of `by` that designate no element are left out, and the others must
+designate one element: none of them is `V08E`, an id that designates several elements
+`V09E`, and ids that designate different elements `V17E`.
+
+### Step libraries with the same file name
+
+Each step library is imported as the module named after its file
+([ADR-0020](adr/0020-importing-step-libraries.md)): `steps.py` is the module `steps`, and
+reports name its steps `steps.the_test_suite_passes`. Step libraries written apart, for
+separate models, are often all called `steps.py`. When several have the same file name,
+each is named after its file and the end of its directory that tells them apart
+([ADR-0043](adr/0043-step-libraries-of-one-file-name-are-named-after-their-directories.md)):
+
+| Step library | Module |
+|---|---|
+| `tested/steps.py` | `tested_steps` |
+| `documented/steps.py` | `documented_steps` |
+| `release.py` | `release` |
+
+A step library whose file name is unique keeps its name. The others are not the module
+`steps` any more: one that imports another by that name, `import steps`, fails to import
+(`I02E`). Import it by its module's name, or give the files names of their own.
 
 ### `assemble` adds a strategy that no library implements
 

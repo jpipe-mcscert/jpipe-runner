@@ -74,7 +74,7 @@ def inputs(consumes: Iterable[str] | Mapping[str, str | Produced]) -> tuple[Inpu
     if not isinstance(consumes, Mapping):
         return tuple(Input(name, name) for name in consumes)
     return tuple(
-        Input(parameter, source.variable, source.by)
+        Input(parameter, source.variable, source.ids)
         if isinstance(source, Produced)
         else Input(parameter, source)
         for parameter, source in consumes.items()

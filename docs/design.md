@@ -133,7 +133,7 @@ arrow is data.
 | [`validation`](../src/jpipe_runner/validation.py) | Checks a step library against its model before anything runs: `Rule`, one check; `RuleSet`, which runs rules over a `ValidationContext` and collects what they report in a `ValidationReport`. |
 | [`rules`](../src/jpipe_runner/rules.py) | Every validation rule, one class each, and `RULES`, the rule set every run uses. [`rules.md`](rules.md) is generated from it. |
 | [`engine`](../src/jpipe_runner/engine.py) | Runs a step library against its model: validates it, then calls the steps supporters first, and returns a `RunResult`, each element's `ElementResult` and the verdict, telling a `RunListener` as it goes. Entry point: `run(justification, registry)`. |
-| [`libraries`](../src/jpipe_runner/libraries.py) | Imports a run's step libraries, each as a module named after its file, with the run's python path, and forgets them after the run. Entry point: `imported(libraries, python_path)`. |
+| [`libraries`](../src/jpipe_runner/libraries.py) | Imports a run's step libraries, each as a module named after its file (and its directory, when file names are the same), with the run's python path, and forgets them after the run. Entry point: `imported(libraries, python_path)`. |
 | [`artifacts`](../src/jpipe_runner/artifacts.py) | Observes the artifacts of an evidence just before its step is called: what each was, what the step receives, and an `R01E` for each that could not be reached, or an `R06E` for each whose observable is broken. |
 | [`observables`](../src/jpipe_runner/observables.py) | What an evidence can observe: the `Observable` a step library derives, the built-in `File`, `JsonValue` and `Env`, the `Context` that anchors a path to the file that declares its step, and what a glob designates. |
 | [`report`](../src/jpipe_runner/report.py) | The `RunReport` of a run, built for every way a run ends, even when nothing ran: each element of the model with its status, its step and what that step declares, observed and produced, then every diagnostic. Entry points: `RunReport.of(result)`, `RunReport.refused(error)`, `RunReport.not_imported(justification, error)`. |
@@ -241,6 +241,7 @@ classDiagram
         class UnreadInput
         class DivergentStepIds
         class AmbiguousSource
+        class DivergentSourceIds
     }
 
     namespace engine {
@@ -378,6 +379,7 @@ classDiagram
     Rule <|-- AmbiguousConsumption
     Rule <|-- DivergentStepIds
     Rule <|-- AmbiguousSource
+    Rule <|-- DivergentSourceIds
     RunResult --> Justification : justification
     RunResult --> BindingTable : bindings
     RunResult --> DataflowTable : dataflow

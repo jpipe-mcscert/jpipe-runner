@@ -1,7 +1,9 @@
 """Libraries: importing a run's step libraries, and forgetting them after it (ADR-0020).
 
 ``imported`` is a context manager. Inside it, the libraries are imported, each as a module
-named after its file (``steps.py`` is ``steps``), registered in ``sys.modules``, and the
+named after its file (``steps.py`` is ``steps``), or, when several have that file name,
+after its file and the end of its directory that tells them apart (``tested/steps.py`` is
+``tested_steps``, ADR-0043), registered in ``sys.modules``, and the
 ``python_path`` entries are first on ``sys.path``: the steps run inside it, so that what
 they import when called is found as it was when they were imported. On exit, ``sys.path``
 is restored exactly, whatever happened, and the libraries are dropped from
@@ -16,8 +18,11 @@ authoring API refused one of its declarations (a ``DeclarationError``), and ``I0
 anything else. The import of a library stops at its first refused declaration.
 """
 
+import importlib.abc
+import importlib.machinery
 import importlib.util
 import logging
+import os
 import sys
 from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
@@ -41,6 +46,10 @@ DECLARATION_REFUSED = "I03E"
 _LOG = logging.getLogger(__name__)
 
 _RENAME = "Rename the step library's file: its name, without '.py', is the name of its module."
+_RENAME_APART = (
+    "Rename the step library's file, or the directory that tells it apart from the step "
+    "libraries of the same file name: its module is named after both."
+)
 
 
 class StepLibraryLoadError(DiagnosticsError):
@@ -58,7 +67,11 @@ def imported(
     ``python_path`` entry is not a directory, and ``StepLibraryLoadError`` if a library cannot
     be imported. A library given twice is imported once.
     """
-    files = list(dict.fromkeys(Path(library) for library in libraries))
+    # A library given twice, however its path is spelled, is imported once.
+    files: list[Path] = []
+    for library in map(Path, libraries):
+        if library.resolve() not in {file.resolve() for file in files}:
+            files.append(library)
     for file in files:
         if not file.is_file():
             raise FileNotFoundError(f"no step library at {file}")
@@ -67,30 +80,108 @@ def imported(
         if not entry.is_dir():
             raise NotADirectoryError(f"the python path {entry} is not a directory")
 
+    names = module_names(files)
+    # A step library told apart from another is importable by its module's name from the
+    # start, whatever the order the libraries are given in (ADR-0043).
+    finder = _TheirNames({name: file for file, name in names.items() if name != file.stem})
     saved_path, saved_modules = list(sys.path), set(sys.modules)
     sys.path[:0] = [str(entry) for entry in entries]
+    sys.meta_path.insert(0, finder)
     try:
-        if problems := list(_unusable_names(files)):
+        if problems := list(_unusable_names(names)):
             raise StepLibraryLoadError(problems)
-        yield _import_all(files)
+        yield _import_all(names)
     finally:
+        sys.meta_path.remove(finder)
         sys.path[:] = saved_path
-        _forget(set(sys.modules) - saved_modules, {file.stem for file in files}, entries)
+        _forget(set(sys.modules) - saved_modules, set(names.values()), entries)
 
 
-def _unusable_names(files: list[Path]) -> Iterator[Diagnostic]:
-    """A diagnostic for each library that cannot be imported under its file's name."""
-    by_name: dict[str, list[Path]] = {}
+class _TheirNames(importlib.abc.MetaPathFinder):
+    """Finds the step libraries named after their directories, by those names: no
+    directory of ``sys.path`` holds a file called ``tested_steps.py``."""
+
+    def __init__(self, files: dict[str, Path]) -> None:
+        self._files = files
+
+    def find_spec(
+        self, fullname: str, path: object = None, target: object = None
+    ) -> importlib.machinery.ModuleSpec | None:
+        file = self._files.get(fullname)
+        return (
+            None
+            if file is None
+            else importlib.util.spec_from_file_location(fullname, file.resolve())
+        )
+
+
+def module_names(files: Iterable[Path]) -> dict[Path, str]:
+    """The name of each library's module: its file's name without ``.py``, or, for the
+    libraries whose file names are the same, that name after the shortest end of the
+    library's directory that tells it apart from the others, joined by ``_`` (#205):
+    ``tested/steps.py`` and ``documented/steps.py`` are ``tested_steps`` and
+    ``documented_steps``."""
+    files = list(files)
+    by_stem: dict[str, list[Path]] = {}
     for file in files:
-        by_name.setdefault(file.stem, []).append(file)
+        by_stem.setdefault(file.stem, []).append(file)
+    names: dict[Path, str] = {}
+    for file in files:
+        same = by_stem[file.stem]
+        names[file] = file.stem if len(same) == 1 else _told_apart(file, same)
+    return names
+
+
+def _told_apart(file: Path, same: list[Path]) -> str:
+    """``file``'s name, after the fewest of its directories that no other of ``same``
+    ends with."""
+
+    # The directories as given, symbolic links included: the ones the author sees.
+    def ending(path: Path, count: int) -> tuple[str, ...]:
+        return Path(os.path.abspath(path)).parent.parts[-count:]
+
+    deepest = len(Path(os.path.abspath(file)).parent.parts)
+    for count in range(1, deepest + 1):
+        mine = ending(file, count)
+        if all(ending(other, count) != mine for other in same if other != file):
+            return "_".join((*mine, file.stem))
+    return file.stem
+
+
+def _unusable_names(names: dict[Path, str]) -> Iterator[Diagnostic]:
+    """A diagnostic for each library that cannot be imported under its module's name."""
+    by_name: dict[str, list[Path]] = {}
+    for file, name in names.items():
+        by_name.setdefault(name, []).append(file)
     for name, same in by_name.items():
+        fix = _RENAME if name == same[0].stem else _RENAME_APART
+        if name != same[0].stem and (found := _found_as(same[0])) is not None:
+            # Imported again under its file's name, its steps would be declared twice.
+            yield _unusable(
+                f"{same[0]}: named {name!r}, since another step library has its file name, "
+                f"it is also found as {same[0].stem!r}, at {found}, on the python path",
+                "Rename the step library's file, or leave its directory out of the python "
+                "path: a step library is imported once, under one name.",
+            )
+            continue
         if not name.isidentifier():
-            yield _unusable(f"{same[0]}: {name!r} is not a Python identifier")
+            yield _unusable(f"{same[0]}: {name!r} is not a Python identifier", fix)
         elif len(same) > 1:
             paths = ", ".join(map(str, same))
-            yield _unusable(f"{len(same)} step libraries are named {name!r}: {paths}")
+            yield _unusable(f"{len(same)} step libraries are named {name!r}: {paths}", fix)
         elif (other := _other_module(name, same[0])) is not None:
-            yield _unusable(f"{same[0]}: {name!r} is already the name of {other}")
+            yield _unusable(f"{same[0]}: {name!r} is already the name of {other}", fix)
+
+
+def _found_as(file: Path) -> str | None:
+    """Where the module of ``file``'s own name is found, if it is ``file`` itself."""
+    try:
+        spec = importlib.util.find_spec(file.stem)
+    except (ImportError, ValueError):
+        return None
+    if spec is None or not spec.has_location or spec.origin is None:
+        return None
+    return spec.origin if Path(spec.origin).resolve() == file.resolve() else None
 
 
 def _other_module(name: str, file: Path) -> str | None:
@@ -119,17 +210,17 @@ def _described(origin: str | None, locations: Iterable[str] | None) -> str:
     return "a built-in module"
 
 
-def _unusable(message: str) -> Diagnostic:
-    return Diagnostic(UNUSABLE_STEP_LIBRARY_NAME, Severity.ERROR, message, fix=_RENAME)
+def _unusable(message: str, fix: str) -> Diagnostic:
+    return Diagnostic(UNUSABLE_STEP_LIBRARY_NAME, Severity.ERROR, message, fix=fix)
 
 
-def _import_all(files: list[Path]) -> tuple[ModuleType, ...]:
+def _import_all(names: dict[Path, str]) -> tuple[ModuleType, ...]:
     """Import every library, in order. Raises ``StepLibraryLoadError`` if any raised."""
     modules: list[ModuleType] = []
     problems: list[Diagnostic] = []
-    for file in files:
+    for file, name in names.items():
         try:
-            modules.append(_import(file))
+            modules.append(_import(file, name))
         # A library that calls sys.exit() is reported like any other that fails to import,
         # rather than end the run without a report (ADR-0020).
         except (Exception, SystemExit) as error:  # NOSONAR
@@ -139,8 +230,7 @@ def _import_all(files: list[Path]) -> tuple[ModuleType, ...]:
     return tuple(modules)
 
 
-def _import(file: Path) -> ModuleType:
-    name = file.stem
+def _import(file: Path, name: str) -> ModuleType:
     # Another library of the run may have imported this one already, from the python
     # path: it is the same module, and running it again would duplicate its steps.
     existing = sys.modules.get(name)

@@ -32,7 +32,7 @@ MODEL = model(
 PRODUCERS = (step(EVIDENCE, "m:a:e", produces=["x"]), step(EVIDENCE, "m:b:e", produces=["x"]))
 
 
-def consuming(by: str) -> Step:
+def consuming(by: str | tuple[str, ...]) -> Step:
     return step(STRATEGY, "m:s", consumes={"x": Produced("x", by=by)})
 
 
@@ -43,6 +43,12 @@ def consuming(by: str) -> Step:
         pytest.param([consuming("b:e")], [], id="a unique tail"),
         pytest.param([consuming("e")], [], id="a shared tail: V09E"),
         pytest.param([step(EVIDENCE, "m:x")], [], id="a step's own id: left out"),
+        pytest.param(
+            [consuming(("other:x", "elsewhere:x"))],
+            [("V08E", Severity.ERROR, "m:s")],
+            id="no id for this model",
+        ),
+        pytest.param([consuming(("other:x", "b:e"))], [], id="one id for this model"),
     ],
 )
 def test_a_by_designating_no_element_is_reported(
