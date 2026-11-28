@@ -18,6 +18,7 @@ flowchart LR
     loader --> diagnostics
     model --> diagnostics
     outcomes --> diagnostics
+    steps --> diagnostics
     steps --> model
     steps --> observables
     steps --> outcomes
@@ -97,7 +98,6 @@ flowchart LR
     incremental --> observables
     incremental --> records
     incremental --> report
-    incremental --> rules
     cli --> binding
     cli --> diagnostics
     cli --> diagram
@@ -134,7 +134,7 @@ arrow is data.
 | [`rules`](../src/jpipe_runner/rules.py) | Every validation rule, one class each, and `RULES`, the rule set every run uses. [`rules.md`](rules.md) is generated from it. |
 | [`engine`](../src/jpipe_runner/engine.py) | Runs a step library against its model: validates it, then calls the steps supporters first, and returns a `RunResult`, each element's `ElementResult` and the verdict, telling a `RunListener` as it goes. Entry point: `run(justification, registry)`. |
 | [`libraries`](../src/jpipe_runner/libraries.py) | Imports a run's step libraries, each as a module named after its file, with the run's python path, and forgets them after the run. Entry point: `imported(libraries, python_path)`. |
-| [`artifacts`](../src/jpipe_runner/artifacts.py) | Observes the artifacts of an evidence just before its step is called: what each was, what the step receives, and a `JP019` for each that could not be reached. |
+| [`artifacts`](../src/jpipe_runner/artifacts.py) | Observes the artifacts of an evidence just before its step is called: what each was, what the step receives, and an `E01E` for each that could not be reached, or an `E06E` for each whose observable is broken. |
 | [`observables`](../src/jpipe_runner/observables.py) | What an evidence can observe: the `Observable` a step library derives, the built-in `File`, `JsonValue` and `Env`, the `Context` that anchors a path to the file that declares its step, and what a glob designates. |
 | [`report`](../src/jpipe_runner/report.py) | The `RunReport` of a run, built for every way a run ends, even when nothing ran: each element of the model with its status, its step and what that step declares, observed and produced, then every diagnostic. Entry points: `RunReport.of(result)`, `RunReport.refused(error)`, `RunReport.not_imported(justification, error)`. |
 | [`events`](../src/jpipe_runner/events.py) | The events of a run, written as it goes, one JSON object per line, for a program that shows the run while it runs: the `EventStream`, the engine's `RunListener`, which the command line tells when the run starts and ends. Each element and diagnostic is written as `json_report` writes it, and `events.schema.json` describes the events, referring to `report.schema.json` for those. |
@@ -225,21 +225,21 @@ classDiagram
     }
 
     namespace rules {
-        class UnboundElement
+        class UnknownBindingTarget
         class AmbiguousBinding
         class ConflictingBinding
-        class RefinedElement
-        class MissingProducer
-        class UnconsumedOutput
-        class EvidenceProducesNothing
-        class StrategyIgnoresUpstreamOutput
-        class ConsumedBeforeProduced
-        class UnknownBindingTarget
+        class UnboundElement
         class IncompatibleKind
+        class RefinedElement
         class EvidenceObservesNothing
+        class EvidenceProducesNothing
+        class MissingProducer
+        class ConsumedBeforeProduced
         class AmbiguousConsumption
-        class DanglingTemplateChain
+        class UnconsumedOutput
+        class StrategyIgnoresUpstreamOutput
         class UnreadInput
+        class DivergentStepIds
     }
 
     namespace engine {
@@ -255,7 +255,7 @@ classDiagram
     }
 
     namespace libraries {
-        class LibraryLoadError
+        class StepLibraryLoadError
     }
 
     namespace report {
@@ -304,6 +304,7 @@ classDiagram
     namespace diagnostics {
         class Diagnostic
         class DiagnosticsError
+        class DeclarationError
         class Severity
     }
 
@@ -374,6 +375,7 @@ classDiagram
     Rule <|-- IncompatibleKind
     Rule <|-- EvidenceObservesNothing
     Rule <|-- AmbiguousConsumption
+    Rule <|-- DivergentStepIds
     RunResult --> Justification : justification
     RunResult --> BindingTable : bindings
     RunResult --> DataflowTable : dataflow
@@ -411,8 +413,8 @@ classDiagram
     ElementReport "1" *-- "*" Received : inputs
     Trace "1" *-- "*" Frame : frames
     Trace --> Trace : cause
-    Exception <|-- LibraryLoadError
-    LibraryLoadError "1" o-- "1..*" Diagnostic : diagnostics
+    Exception <|-- StepLibraryLoadError
+    StepLibraryLoadError "1" o-- "1..*" Diagnostic : diagnostics
     Observed "1" *-- "*" Observation : observations
     Observed "1" o-- "*" Diagnostic : diagnostics
     Artifact --> Observable : observable
@@ -429,6 +431,7 @@ classDiagram
     Outcome <|-- Fail
     Outcome <|-- Skip
     TypeError <|-- NotAnOutcomeError
+    TypeError <|-- DeclarationError
     NotAnOutcomeError "1" o-- "1" Diagnostic : diagnostic
     ExitCode ..> Verdict : from
     Change --> ChangeKind : kind
@@ -447,7 +450,8 @@ template, then each `Template` of the chain, the one implemented first, with the
 drawn in it and its `Placeholder`s, the `@support`s that elements further down fill. The
 run does not use it: the elements and relations are already the flattened argument. Only
 the diagram reads it. So a chain that names an element the model does not have is not
-kept: the diagram draws the argument flat, and validation warns (`JP026`).
+kept: the diagram draws the argument flat, and the model is loaded with a warning
+(`L05W`), which validation reports with its own.
 
 **Elements are designated by id.** A `Relation` holds the ids of its two ends, and a
 `Diagnostic` the id of the element it is about, not the `Element` objects; the dotted
@@ -467,11 +471,11 @@ and the graph is frozen once built.
 
 **A `Justification` is valid by construction.** A model that cannot be run is never
 loaded. The loader rejects a document that is not JSON or does not match the schema
-(`JP001`), and the `Justification` constructor rejects a duplicate element id (`JP002`) or
-a relation naming an element that does not exist (`JP003`). An alias
-counts as an id: one that another element also answers to is `JP002` too. Each of these
+(`L01E`), or that is a template (`L06E`), and the `Justification` constructor rejects a duplicate element id (`L02E`) or
+a relation naming an element that does not exist (`L03E`). An alias
+counts as an id: one that another element also answers to is `L02E` too. Each of these
 raises an `InvalidJustificationError` carrying every problem found, as diagnostics. So does
-a cycle in the relations (`JP004`), reported once the rest is sound: the compiler never
+a cycle in the relations (`L04E`), reported once the rest is sound: the compiler never
 emits one, and the steps of a cyclic argument would have no order to run in.
 
 **A diagnostic's `code` is its contract.** The `message` is written for humans and may be
@@ -488,15 +492,15 @@ says where each value a bound step consumes comes from. A step that binds nothin
 runs, so the rules about data look only at bound steps. A `RuleSet` runs every rule, in code order, and collects
 every diagnostic in a `ValidationReport`, which passes when none is an error. A strict run
 reports warnings as errors. No rule can be disabled. What the model alone shows to be
-unrunnable (`JP001` to `JP004`) is not a rule: the loader refuses it first.
+unrunnable (`L01E` to `L04E`, `L06E`) is not a rule: the loader refuses it first.
 
 **Every rule is in one module, `rules`, and the reference is generated from it.** Each
-rule is a subclass of `Rule`. The rules about binding (`JP006`, `JP007`, `JP015`) report
+rule is a subclass of `Rule`. The rules about binding (`V01E` to `V03E`, `V15E`) report
 what the `BindingTable` found, under their own code, and what the `DataflowTable` found of
 the ids given as `by`. The rules about data read the `DataflowTable`. A step's
-kind is compared with its element's: a difference is a warning (`JP008`) when one of the
+kind is compared with its element's: a difference is a warning (`V06W`) when one of the
 step's ids designates an `Origin` of the element, the element as it was in a model it was
-composed from, with the step's kind there, and an error (`JP016`) otherwise. [`rules.md`](rules.md), the reference
+composed from, with the step's kind there, and an error (`V05E`) otherwise. [`rules.md`](rules.md), the reference
 of every diagnostic code, is rendered from the rules' classes, and a test fails when the
 committed page differs.
 
@@ -510,13 +514,14 @@ conclusion produces nothing. Only evidence `observes` artifacts: a mapping from 
 name to an observable, or to a path, which stands for a `File`, kept on the `Step` as
 `Artifact`s. A path names a file or a glob of files, never a directory. A decorator attaches a `Step`
 to the function and returns the function unchanged, so a step is still a plain function.
-A declaration that is wrong on its face is a `TypeError` when the library is imported: no
+A declaration that is wrong on its face is a `DeclarationError`, a `TypeError`, when the
+library is imported: no
 id, a variable or parameter name that is not a Python identifier, an absolute path or a
 directory, or a parameter list that is not exactly the consumed variables, or for
 evidence the observed artifacts (a parameter with a default, or `**kwargs`, is allowed).
 Whether the function reads each of them is read from its bytecode, under its wrappers: the
 `Step` lists the parameters it never loads, and those it takes only through `**kwargs`,
-which `UnreadInput` reports as warnings (`JP027`).
+which `UnreadInput` reports as warnings (`V14W`).
 
 **A consumed variable resolves among the consumer's supporters**
 ([ADR-0031](adr/0031-variables-resolve-among-supporters.md)). A step receives a value only
@@ -527,12 +532,12 @@ and support the consumer, narrowed, when the step consumes a `Produced(variable,
 to the step of the element `by` designates if it produces the variable, and otherwise to
 those below that element. Each input is a `Consumption`, with
 every producer of its variable, those reachable from `by`, and the candidates. Exactly one
-candidate is its producer. None is `JP009`, when nothing produces the variable, or `JP014`;
-several is `JP025`, which a `by` resolves. Two steps may therefore produce one variable, as
+candidate is its producer. None is `V09E`, when nothing produces the variable, or `V10E`;
+several is `V11E`, which a `by` resolves. Two steps may therefore produce one variable, as
 libraries written apart for separate models do, and each consumer receives its own. A
 nearer candidate never wins over a farther one. A producer's value is consumed when an
 input draws on it (`users`): its candidates, or, when none supports the consumer, the
-producers it names, so that `JP011` and `JP012` do not repeat a `JP014`.
+producers it names, so that `V12W` and `V08E` do not repeat a `V10E`.
 
 **A step is bound to an element through the ids it names.** An id designates an element
 if it is the element's id or one of its aliases, then if it is that prefixed with the
@@ -541,8 +546,8 @@ An exact match always wins, and a tail of two elements' ids is ambiguous rather 
 resolved to either. This is the rule the jPipe compiler uses to shorten the ids it writes
 into a step library, so whatever it writes resolves. A `BindingTable` binds a registry's
 steps to a model's elements one to one, and reports, without stopping, every id that
-designates no element (`JP015`) or several (`JP006`), every element claimed by several
-steps, and every step whose ids designate several elements (`JP007`). The elements of a
+designates no element (`V01E`) or several (`V02E`), every element claimed by several
+steps (`V03E`), and every step whose ids designate several elements (`V15E`). The elements of a
 conflict are left unbound, and listed as `contested`, so that validation does not report
 them again as unbound.
 
@@ -560,7 +565,7 @@ produces a variable once, and one that it has not produced reads as `UNSET`, whi
 step produces, by variable name; `Fail` carries the reason the check does not hold; `Skip`
 the reason the step declines to judge. Outcomes are frozen, and so are the values of a
 `Pass`. A step that returns anything else, such as the `bool` a v3 step returned, is
-reported with `JP017` by `as_outcome`, and the diagnostic's `fix` names the outcome to
+reported with `E03E` by `as_outcome`, and the diagnostic's `fix` names the outcome to
 return instead.
 
 **What an evidence observes is an `Observable`**
@@ -586,9 +591,9 @@ into one relative to the second: the path the report shows, the one a changed fi
 
 **An evidence's artifacts are observed just before its step is called.**
 `artifacts.observe` asks each observable of the step for its sighting, and returns what
-was `Observed`: the observations, the arguments of the step, and a `JP019` diagnostic for
+was `Observed`: the observations, the arguments of the step, and an `E01E` diagnostic for
 each obstacle. An observable is code of the step library: one that raises, or answers
-anything but a sighting, is an obstacle too.
+anything but a sighting, is broken, and an obstacle too, reported as `E06E`.
 
 **What a glob designates is defined once**, beside what observes it. `files` lists the
 regular files a glob matches under a root, and `matches` says whether it would match a
@@ -601,11 +606,13 @@ version of Python.
 is a context manager, and the steps run inside it. Each library is a module named after
 its file (`steps.py` is `steps`, so that reports name a step `steps.function`),
 registered in `sys.modules` before it runs, as an import would. A library whose file name
-cannot be its module's name is refused before anything is imported (`JP021`): two
+cannot be its module's name is refused before anything is imported (`I01E`): two
 libraries with one name, a name another module already has, or a name that is not an
-identifier. Every library is then imported, and each one that raises is reported
-(`JP020`) at the line where it failed, with its traceback, which `user_traceback` trims
-to the library's own frames. The `python_path` entries are first on `sys.path` while the
+identifier. Every library is then imported, and each one that raises is reported at the
+line where it failed, with its traceback, which `user_traceback` trims to the library's
+own frames: `I03E` when the authoring API refused one of its declarations (a
+`DeclarationError`, which the decorators and observables raise), `I02E` for anything
+else. The `python_path` entries are first on `sys.path` while the
 context lasts, so that a step importing a helper when it runs finds it, and on exit
 `sys.path` is restored to what it was, even after an exception or a step that changed
 it. The libraries leave `sys.modules` on exit, with the modules imported from the
@@ -636,20 +643,21 @@ did not pass is skipped, and its
 on their own account, since every element in between was stopped by them. A failure and
 a skip propagate alike, because what a step that did not pass would have produced does not
 exist. An element whose supporters all passed has its step called, whatever its kind, so
-a cross-check (`JP008`) runs after the argument below it; an unbound claim passes, and
+a cross-check (`V06W`) runs after the argument below it; an unbound claim passes, and
 one that nothing supports is skipped. A step is called with the values it consumes, each
 read from the run's `ValueStore` as the producer its input resolved to produced it, and the
 artifacts it observes, observed just before the call. Each `ElementResult` of a bound
 element records what its step's parameters receive, as `Received`. Validation makes an
 unset input impossible: a consumed variable resolves to one producer among the consumer's
-supporters (`JP009`, `JP014`, `JP025`), and a `Pass` stores every value its step declares
-or fails (`JP023`). The engine raises a `RuntimeError` rather than pass `UNSET`.
+supporters (`V09E`, `V10E`, `V11E`), and a `Pass` stores every value its step declares
+or fails (`E04E`). The engine raises a `RuntimeError` rather than pass `UNSET`.
 
-**What a step does wrong fails its element, and the run goes on.** An exception (`JP022`,
-whose diagnostic carries the traceback, trimmed by `user_traceback`), a value that is not an outcome
-(`JP017`), an unreachable artifact (`JP019`, and the step is not called) and a missing
-declared value (`JP023`) fail the element, with the diagnostic on its `ElementResult`. An
-undeclared value is dropped, with a warning (`JP024`): no step can consume it, so it
+**What a step does wrong fails its element, and the run goes on.** An unreachable artifact
+(`E01E`) or a broken observable (`E06E`), for which the step is not called, an exception
+(`E02E`, whose diagnostic carries the traceback, trimmed by `user_traceback`), a value
+that is not an outcome (`E03E`) and a missing declared value (`E04E`) fail the element,
+with the diagnostic on its `ElementResult`. An
+undeclared value is dropped, with a warning (`E05W`): no step can consume it, so it
 changes nothing. What a step produced is recorded on its `ElementResult` as a deep copy,
 taken when it returned, so that a step that changes a value it consumes does not change
 the record; a value that cannot be copied is recorded as its canonical `repr` and type,
@@ -663,13 +671,13 @@ to the `jpipe_runner.engine` logger, and the report is built from the `RunResult
 **Every way a run ends has a report, and renderers are pure functions of it** (the diagram,
 of it and its model). A
 `RunReport` is built from a `RunResult`, or, when nothing could run, from the
-`InvalidJustificationError` of a refused model or the `LibraryLoadError` of libraries that
-could not be imported. It is plain data: every element of the model, in topological order,
+`InvalidJustificationError` of a refused model or the `StepLibraryLoadError` of step
+libraries that could not be imported. It is plain data: every element of the model, in topological order,
 with its status (`None` when nothing ran), the step bound to it, what that step declares
 (the artifacts it observes, the variables it consumes and produces, and where each input
 comes from), and what the run
 observed and produced; then every diagnostic, in the order found, and a `Summary` of both.
-A diagnostic about an exception (`JP020`, `JP022`) carries its traceback, which the report
+A diagnostic about an exception (`I02E`, `I03E`, `E02E`) carries its traceback, which the report
 shows as a `Trace`: its frames' files relative to the run's root, and the same on every
 Python version. The text renderer, `text_report.render`, lays a report out for a person, in
 the manner of Cucumber: each element with a symbol for its status, its kind, its label and

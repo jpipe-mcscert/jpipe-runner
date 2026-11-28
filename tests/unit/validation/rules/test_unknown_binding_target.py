@@ -1,4 +1,4 @@
-"""JP015 `UnknownBindingTarget`: reports what the binding table found under its code (ADR-0007).
+"""V01E `UnknownBindingTarget`: reports what the binding table found under its code (ADR-0007).
 
 Resolution itself is tested in tests/unit/test_binding.py.
 """
@@ -30,9 +30,9 @@ MODEL = model(
 @pytest.mark.parametrize(
     ("steps", "expected"),
     [
-        pytest.param([step(EVIDENCE, "m:x")], [("JP015", Severity.ERROR, None)], id="a typo"),
+        pytest.param([step(EVIDENCE, "m:x")], [("V01E", Severity.ERROR, None)], id="a typo"),
         pytest.param([step(EVIDENCE, "b:e")], [], id="a unique tail"),
-        pytest.param([step(EVIDENCE, "e")], [], id="a shared tail: JP006"),
+        pytest.param([step(EVIDENCE, "e")], [], id="a shared tail: V02E"),
     ],
 )
 def test_an_id_designating_no_element_is_reported(

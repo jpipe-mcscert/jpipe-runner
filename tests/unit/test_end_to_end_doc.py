@@ -184,7 +184,7 @@ def test_the_page_quotes_the_run_without_a_test_report(
     result = _run("release_example", ["steps.py"], tmp_path, monkeypatch, remove_report)
     assert _as_run(result) in PAGE
     assert result.validation.diagnostics == ()
-    assert [d.code for d in result.diagnostics] == ["JP019"]
+    assert [d.code for d in result.diagnostics] == ["E01E"]
 
 
 def test_the_page_quotes_the_run_of_the_refined_model(
@@ -336,7 +336,7 @@ def test_a_v3_library_is_told_what_replaced_its_api(
     assert main(["--library", "steps.py", "justification.json"]) == 3
     out = capsys.readouterr().out
     assert "**A v3 library** stops at its first import, `from jpipe_runner.framework…`" in WRONG
-    assert "JP020" in out
+    assert "I02E" in out
     assert "Import from jpipe_runner instead: @evidence, @strategy" in out
 
 

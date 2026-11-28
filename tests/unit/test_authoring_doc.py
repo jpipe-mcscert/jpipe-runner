@@ -126,7 +126,7 @@ def test_the_page_quotes_two_libraries_with_one_name(
         (tmp_path / model).mkdir()
         (tmp_path / model / "steps.py").write_text("", encoding="utf-8")
     with (
-        pytest.raises(libraries.LibraryLoadError) as error,
+        pytest.raises(libraries.StepLibraryLoadError) as error,
         libraries.imported(["tested/steps.py", "documented/steps.py"]),
     ):
         pass
@@ -138,7 +138,7 @@ def test_the_page_quotes_an_assembled_model_without_its_strategy() -> None:
     assembled = SCENARIOS / "assembled"
     sources = (assembled / "tested_steps.py", assembled / "documented_steps.py")
     (diagnostic,) = _validated("assembled", *map(_library, sources))
-    assert diagnostic.code == "JP005"
+    assert diagnostic.code == "V04E"
     assert _quoted(diagnostic) in PAGE
 
 
@@ -153,7 +153,7 @@ def test_the_page_quotes_a_consumption_two_supporters_could_provide() -> None:
     ambiguous = SCENARIOS / "ambiguous_consumption"
     names = ("tested_steps.py", "documented_steps.py", "readiness_steps.py")
     (diagnostic,) = _validated("ambiguous_consumption", *(_library(ambiguous / n) for n in names))
-    assert diagnostic.code == "JP025"
+    assert diagnostic.code == "V11E"
     assert _quoted(diagnostic) in PAGE
 
 
@@ -172,7 +172,7 @@ def test_the_page_quotes_a_refined_model_without_the_hooks_step() -> None:
     composed = SCENARIOS / "composed"
     draft = _library(composed / "draft_steps.py", _without_the_hooks_step)
     (diagnostic,) = _validated("composed", draft, _library(composed / "tested_steps.py"))
-    assert diagnostic.code == "JP009"
+    assert diagnostic.code == "V09E"
     assert _quoted(diagnostic) in PAGE
 
 
@@ -180,7 +180,7 @@ def test_the_page_quotes_a_strategy_ignoring_what_a_merged_element_produces() ->
     unified = SCENARIOS / "unified"
     names = ("checked_steps.py", "argued_steps.py", "release_steps.py")
     found = _validated("unified", *(_library(unified / name) for name in names))
-    (diagnostic,) = [d for d in found if d.code == "JP013"]
+    (diagnostic,) = [d for d in found if d.code == "V13W"]
     assert _quoted(diagnostic) in PAGE
 
 

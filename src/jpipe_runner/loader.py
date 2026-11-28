@@ -1,9 +1,9 @@
 """Load a justification model from the JSON the jPipe compiler emits (ADR-0001).
 
 A model that cannot be run is never loaded as an empty one. Every problem found becomes a
-diagnostic, and they are raised together in an ``InvalidJustificationError``: JP001 when
-the text is not JSON or does not match ``justification.schema.json``, then JP002 and JP003
-from the model itself (see ``Justification``). v3 logged the failure and ran an empty
+diagnostic, and they are raised together in an ``InvalidJustificationError``: L01E when
+the text is not JSON or does not match ``justification.schema.json``, L06E when it is a
+template, then L02E and L03E from the model itself (see ``Justification``). v3 logged the failure and ran an empty
 graph, which executed nothing and reported success.
 """
 
@@ -29,7 +29,8 @@ from jpipe_runner.model import (
     TemplateChain,
 )
 
-SCHEMA_CONFORMANCE = "JP001"
+SCHEMA_CONFORMANCE = "L01E"
+NOT_RUNNABLE = "L06E"
 
 SCHEMA: dict[str, Any] = json.loads(
     files("jpipe_runner").joinpath("schema/justification.schema.json").read_text(encoding="utf-8")
@@ -143,8 +144,12 @@ def _from_schema_error(error: ValidationError, document: Any) -> Diagnostic:
     not_runnable = (path == ("type",) and error.instance == "template") or (
         path[:1] == ("elements",) and path[2:] == ("type",) and error.instance == "abstract-support"
     )
-    return _nonconformance(
-        f"{error.json_path}: {error.message}",
-        element=element,
-        fix=_NOT_RUNNABLE if not_runnable else None,
-    )
+    if not_runnable:
+        return Diagnostic(
+            NOT_RUNNABLE,
+            Severity.ERROR,
+            f"{error.json_path}: {error.message}",
+            element=element,
+            fix=_NOT_RUNNABLE,
+        )
+    return _nonconformance(f"{error.json_path}: {error.message}", element=element)

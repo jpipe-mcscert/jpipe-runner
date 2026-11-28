@@ -40,13 +40,13 @@ from jpipe_runner.observables import (
 
 Document = Mapping[str, Any]
 
-READ = ("1", "2")
+READ = ("1", "2", "3")
 """The major versions of the report this runner reads, each named, not derived from
 ``SCHEMA_VERSION``: a new major is added here once someone has checked what it changes for
 ``impact`` and ``status``, and an earlier one stays as long as they can still read it, so
 that a baseline saved by an earlier runner keeps working. Version 2.0 only removed
-``dataflow``, which nothing here reads. A test fails while ``SCHEMA_VERSION``'s major is
-missing (#178)."""
+``dataflow``, and 3.0 only changed the diagnostics' codes (ADR-0040), which nothing here
+reads. A test fails while ``SCHEMA_VERSION``'s major is missing (#178)."""
 
 
 def _compatible(schema: Any) -> Any:
@@ -69,6 +69,8 @@ _LATER["properties"]["schema_version"] = {
     "type": "string",
     "pattern": f"^({'|'.join(READ)})\\.[0-9]+$",
 }
+# A report before 3.0 gives the codes of the earlier scheme, JPnnn (ADR-0040).
+_LATER["$defs"]["diagnostic"]["properties"]["code"]["pattern"] = "^(JP[0-9]{3}|[LIVE][0-9]{2}[EW])$"
 _LATER_VALIDATOR = Draft202012Validator(_LATER)
 
 
@@ -141,7 +143,7 @@ def read(path: str | PathLike[str]) -> dict[str, Any]:
     """The JSON report in the file at ``path``.
 
     Raises ``OSError`` if the file cannot be read, and ``InvalidReportError`` if it is not
-    a report of version 1.x or 2.x. A report of another version is read: the fields a
+    a report of version 1.x, 2.x or 3.x. A report of another version is read: the fields a
     later one adds, or an earlier one had, are ignored, and those an earlier one lacks are
     optional.
     """

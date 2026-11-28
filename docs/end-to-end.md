@@ -153,7 +153,7 @@ What each part says:
 - **`observes` declares the artifacts an evidence reads.** It maps each of the function's
   parameters to a path, relative to the step library's file; the runner passes the
   `Path`. An evidence must observe something: one that observes nothing checks nothing in
-  the world (`JP018`).
+  the world (`V07E`).
 - **`produces` and `consumes` declare the data that flows along the argument.** Each
   piece of evidence produces what it observed; the strategy consumes both. Evidence
   observes the world, so `@evidence` has no `consumes`.
@@ -217,14 +217,15 @@ on its face, but validation reports two errors, each with the element it is abou
 to do:
 
 ```
-JP009 error [release:s]: steps.all_release_gates_pass consumes 'tests_passed', which no step produces
-  fix: Produce 'tests_passed' in a step that supports this one.
-JP012 error [release:e1]: the evidence steps.the_test_suite_passes produces 'tests_pass', which no step consumes
+V08E error [release:e1]: the evidence steps.the_test_suite_passes produces 'tests_pass', which no step consumes
   fix: Produce what the evidence observed, and consume it in its strategy.
+V09E error [release:s]: steps.all_release_gates_pass consumes 'tests_passed', which no step produces
+  fix: Produce 'tests_passed' in a step that supports this one.
 ```
 
-The second follows from the first: with the typo, nothing reads what `e1` observed, and
-an evidence whose findings nobody uses supports nothing.
+Diagnostics come in the order of their codes, so the consequence comes first: with the
+typo, nothing reads what `e1` observed, and an evidence whose findings nobody uses
+supports nothing.
 
 ## 6. Running the steps
 
@@ -310,7 +311,7 @@ Justification: release
   - Conclusion  Version 2.0 is ready to ship  # release:c
       not run: release:e1 did not pass
 
-JP019 error [release:e1]: mock/junit.xml, observed as 'report', does not exist
+E01E error [release:e1]: mock/junit.xml, observed as 'report', does not exist
   fix: Make sure it exists when the runner runs. A path in observes={...} is relative to the file that declares the step.
 
 4 elements (1 failed, 2 skipped, 1 passed)
@@ -318,8 +319,8 @@ JP019 error [release:e1]: mock/junit.xml, observed as 'report', does not exist
 verdict: fail
 ```
 
-A function that raises an exception fails its element in the same way, with `JP022` and
-the traceback from its own code, and so does one that returns `True` (`JP017`). Each
+A function that raises an exception fails its element in the same way, with `E02E` and
+the traceback from its own code, and so does one that returns `True` (`E03E`). Each
 broken step fails its element, and the run goes on, so one run reports them all.
 
 ## 7. Reading the verdict
@@ -475,7 +476,7 @@ problem and, where there is something specific to do, a fix.
 silently, so the check never ran; v4 says so:
 
 ```
-JP015 error: steps.the_test_suite_passes: 'release:e3' designates no element of 'release', so the function would never run
+V01E error: steps.the_test_suite_passes: 'release:e3' designates no element of 'release', so the function would never run
   fix: Use the id of an element of the model, as the compiler exports it.
 ```
 
@@ -484,18 +485,18 @@ and still takes `changelog_ok`) stops the library from being imported, at the li
 declares it. Nothing runs, and the verdict is `invalid`:
 
 ```
-JP020 error: steps.py cannot be imported: TypeError at line 35: @strategy all_release_gates_pass: its parameters ['changelog_ok'] are not consumed, so nothing would pass them. A step's parameters are what it consumes, as declared by consumes=[...].
+I03E error: steps.py at line 35 declares what the authoring API refuses: @strategy all_release_gates_pass: its parameters ['changelog_ok'] are not consumed, so nothing would pass them. A step's parameters are what it consumes, as declared by consumes=[...].
   Traceback (most recent call last):
     File "steps.py", line 35, in <module>
       @strategy("release:s", consumes=["tests_pass"])
-  TypeError: @strategy all_release_gates_pass: its parameters ['changelog_ok'] are not consumed, so nothing would pass them. A step's parameters are what it consumes, as declared by consumes=[...].
+  jpipe_runner.diagnostics.DeclarationError: @strategy all_release_gates_pass: its parameters ['changelog_ok'] are not consumed, so nothing would pass them. A step's parameters are what it consumes, as declared by consumes=[...].
 ```
 
 **A v3 habit: returning a boolean.** A function that returns `True` is told what to return
 instead:
 
 ```
-JP017 error [release:e1]: the step returned True, which is not an outcome
+E03E error [release:e1]: the step returned True, which is not an outcome
   fix: Return Pass() instead of True.
 ```
 
@@ -554,7 +555,7 @@ evidence for `readiness:hook` itself, it would be an error. It is the only thing
 reports on the refined model, so the run goes on:
 
 ```
-JP008 warning [readiness:hook]: draft_steps.the_test_suite_passes is declared as evidence, for 'draft:tests' in 'draft', which composition made the sub-conclusion 'readiness:hook': it runs as a cross-check of the argument below it
+V06W warning [readiness:hook]: draft_steps.the_test_suite_passes is declared as evidence, for 'draft:tests' in 'draft', which composition made the sub-conclusion 'readiness:hook': it runs as a cross-check of the argument below it
   fix: Nothing to do for a cross-check. If the library serves only the composed model, declare the step with @sub_conclusion.
 ```
 
@@ -575,7 +576,7 @@ Justification: readiness
   ✔ Strategy        All release gates pass                    # readiness:draft:gates
   ✔ Conclusion      Version 2.0 is ready to ship              # readiness:draft:ready
 
-JP008 warning [readiness:hook]: draft_steps.the_test_suite_passes is declared as evidence, for 'draft:tests' in 'draft', which composition made the sub-conclusion 'readiness:hook': it runs as a cross-check of the argument below it
+V06W warning [readiness:hook]: draft_steps.the_test_suite_passes is declared as evidence, for 'draft:tests' in 'draft', which composition made the sub-conclusion 'readiness:hook': it runs as a cross-check of the argument below it
   fix: Nothing to do for a cross-check. If the library serves only the composed model, declare the step with @sub_conclusion.
 
 9 elements (9 passed)

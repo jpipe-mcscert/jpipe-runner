@@ -10,11 +10,11 @@ Severity is real. An ``ERROR`` blocks execution; a ``WARNING`` is reported and t
 continues, unless the run is strict, which counts warnings as errors. No rule can be
 disabled.
 
-What the model alone shows to be unrunnable (JP001 to JP004) is refused when it is loaded,
-not by a rule: a ``Justification`` that exists is valid.
+What the model alone shows to be unrunnable (L01E to L04E, L06E) is refused when it is
+loaded, not by a rule: a ``Justification`` that exists is valid. What loading found wrong
+without refusing the model, its ``warnings``, is reported here, before the rules' own.
 """
 
-import re
 from abc import ABC, abstractmethod
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, replace
@@ -23,11 +23,9 @@ from typing import ClassVar
 
 from jpipe_runner.binding import BindingTable
 from jpipe_runner.dataflow import DataflowTable
-from jpipe_runner.diagnostics import Diagnostic, Severity
+from jpipe_runner.diagnostics import CODE, Diagnostic, Severity, declared_severity
 from jpipe_runner.model import Justification
 from jpipe_runner.steps import StepRegistry
-
-_CODE = re.compile(r"JP\d{3}")
 
 
 @dataclass(frozen=True)
@@ -60,7 +58,8 @@ class Rule(ABC):
     its docstring says what it checks, why it matters, and how to fix what it reports."""
 
     code: ClassVar[str]
-    """``JPnnn``: what reports, tests and users rely on. It never changes meaning."""
+    """``VnnS``: what reports, tests and users rely on. It never changes meaning. Its last
+    letter is the rule's severity: ``E`` for an error, ``W`` for a warning (ADR-0040)."""
     severity: ClassVar[Severity]
     summary: ClassVar[str]
     """One sentence stating the problem the rule reports."""
@@ -85,7 +84,8 @@ class Rule(ABC):
 
 @dataclass(frozen=True)
 class ValidationReport:
-    """Every diagnostic the rules reported, ordered by code, then as each rule found them."""
+    """What loading the model warned about, then every diagnostic the rules reported,
+    ordered by code, then as each rule found them."""
 
     diagnostics: tuple[Diagnostic, ...] = ()
 
@@ -109,8 +109,9 @@ class ValidationReport:
 class RuleSet:
     """Rules, run together, in the order of their codes.
 
-    Every rule must be auditable: a ``JPnnn`` code used by no other rule, a severity, a
-    summary and a docstring. A rule that lacks one is a ``TypeError`` here.
+    Every rule must be auditable: a ``VnnS`` code used by no other rule, whose last letter
+    is its severity, a summary and a docstring. A rule that lacks one is a ``TypeError``
+    here.
     """
 
     def __init__(self, rules: Iterable[Rule]) -> None:
@@ -127,12 +128,13 @@ class RuleSet:
         return self._rules
 
     def run(self, ctx: ValidationContext, *, strict: bool = False) -> ValidationReport:
-        """Run every rule over ``ctx``. ``strict`` reports every warning as an error.
+        """Run every rule over ``ctx``, after the model's own warnings. ``strict`` reports
+        every warning as an error.
 
         A rule reports with its own code and severity, or the documentation of the rules,
         and the blocking of errors, would not hold: anything else is a bug, and raises.
         """
-        found: list[Diagnostic] = []
+        found: list[Diagnostic] = list(ctx.justification.warnings)
         for rule in self._rules:
             for diagnostic in rule.check(ctx):
                 if (diagnostic.code, diagnostic.severity) != (rule.code, rule.severity):
@@ -158,10 +160,12 @@ class RuleSet:
 def _check_metadata(rule: Rule) -> None:
     name = rule.name
     code = getattr(rule, "code", None)
-    if not isinstance(code, str) or not _CODE.fullmatch(code):
-        raise TypeError(f"{name}: code must be 'JPnnn', not {code!r}")
+    if not isinstance(code, str) or not (found := CODE.fullmatch(code)) or found["phase"] != "V":
+        raise TypeError(f"{name}: code must be 'VnnE' or 'VnnW', not {code!r}")
     if not isinstance(getattr(rule, "severity", None), Severity):
         raise TypeError(f"{name}: severity must be a Severity")
+    if rule.severity is not declared_severity(code):
+        raise TypeError(f"{name}: a {rule.severity} has a code ending in {code[-1]!r}")
     if not isinstance(getattr(rule, "summary", None), str) or not rule.summary.strip():
         raise TypeError(f"{name}: summary must say, in one sentence, what the rule reports")
     if not (type(rule).__doc__ or "").strip():

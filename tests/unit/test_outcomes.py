@@ -138,7 +138,7 @@ def test_an_outcome_is_returned_as_is(outcome: Outcome) -> None:
         pytest.param("ok", "Pass(), Fail(reason) or Skip(reason)", id="str"),
     ],
 )
-def test_anything_else_is_jp017_naming_the_replacement(returned: object, replacement: str) -> None:
+def test_anything_else_is_e03e_naming_the_replacement(returned: object, replacement: str) -> None:
     with pytest.raises(NotAnOutcomeError) as raised:
         as_outcome(returned, "m:e")
     diagnostic = raised.value.diagnostic

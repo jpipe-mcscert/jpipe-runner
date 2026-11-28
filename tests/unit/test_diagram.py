@@ -646,7 +646,7 @@ def test_a_variable_without_one_producer_and_a_consumer_is_vermillion() -> None:
         return Pass()
 
     registry = StepRegistry(s for s in map(step_of, (first, second, gates)) if s is not None)
-    report = RunReport.of(run(RELEASE, registry))  # invalid: JP009, JP011, JP025
+    report = RunReport.of(run(RELEASE, registry))  # invalid: V09E, V12W, V11E
     lines = source(RELEASE, report).splitlines()
 
     for name in ("a", "unread", "missing"):
@@ -661,7 +661,7 @@ def test_a_value_its_consumer_does_not_resolve_to_is_vermillion() -> None:
         return Pass(a=a)
 
     registry = StepRegistry(s for s in map(step_of, (loop,)) if s is not None)
-    report = RunReport.of(run(RELEASE, registry))  # invalid: JP014, s does not support s
+    report = RunReport.of(run(RELEASE, registry))  # invalid: V10E, s does not support s
     lines = source(RELEASE, report).splitlines()
 
     (node,) = [line for line in lines if line.startswith('  "variable a" [')]
@@ -746,7 +746,7 @@ def test_two_producers_of_a_variable_are_two_values_each_with_its_consumers(
 def test_a_variable_that_resolves_to_no_single_producer_is_a_vermillion_value(
     tmp_path: Path,
 ) -> None:
-    lines = _branches(tmp_path, x="x")  # JP025: both sub-arguments produce x
+    lines = _branches(tmp_path, x="x")  # V11E: both sub-arguments produce x
 
     (node,) = [line for line in lines if line.startswith('"variable x" [')]
     assert node.startswith('"variable x" [label="x", ')

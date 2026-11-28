@@ -1,5 +1,5 @@
 {
-  "schema_version": "2.1",
+  "schema_version": "3.0",
   "justification": "string_operations",
   "verdict": "invalid",
   "strict": false,
@@ -75,7 +75,7 @@
   ],
   "diagnostics": [
     {
-      "code": "JP009",
+      "code": "V09E",
       "severity": "error",
       "element": "C1",
       "message": "steps.validate_string consumes 'processed_string', which no step produces",

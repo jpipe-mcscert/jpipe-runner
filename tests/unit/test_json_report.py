@@ -20,7 +20,7 @@ from jpipe_runner import Pass, evidence, json_report, loader, strategy
 from jpipe_runner.diagnostics import Diagnostic, Severity, user_traceback
 from jpipe_runner.engine import Verdict
 from jpipe_runner.json_report import SCHEMA, SCHEMA_VERSION, document, dumps, encoded
-from jpipe_runner.libraries import LibraryLoadError
+from jpipe_runner.libraries import StepLibraryLoadError
 from jpipe_runner.model import InvalidJustificationError
 from jpipe_runner.observables import Observation, Obstacle
 from jpipe_runner.records import Decoded
@@ -43,7 +43,7 @@ def _scenario_report(scenario: Scenario) -> RunReport:
     try:
         with scenario.imported_libraries() as modules:
             result = run(justification, StepRegistry.from_modules(modules), root=scenario.directory)
-    except LibraryLoadError as error:
+    except StepLibraryLoadError as error:
         return RunReport.not_imported(justification, error, root=scenario.directory)
     return RunReport.of(result, scenario.directory)
 
@@ -391,14 +391,12 @@ def _raised() -> BaseException:
 
 
 def test_a_diagnostic_carries_its_traceback_as_frames() -> None:
-    raised = Diagnostic(
-        "JP022", Severity.ERROR, "raised", "e", "Fix it.", user_traceback(_raised())
-    )
+    raised = Diagnostic("E02E", Severity.ERROR, "raised", "e", "Fix it.", user_traceback(_raised()))
 
     (written,) = document(RunReport("m", Verdict.FAIL, (), (raised,), root=HERE))["diagnostics"]
 
     assert {key: written[key] for key in ("code", "severity", "element", "message", "fix")} == {
-        "code": "JP022",
+        "code": "E02E",
         "severity": "error",
         "element": "e",
         "message": "raised",
@@ -415,7 +413,7 @@ def test_a_diagnostic_carries_its_traceback_as_frames() -> None:
 
 def test_a_refused_model_has_no_justification_and_no_element() -> None:
     refused = RunReport.refused(
-        InvalidJustificationError([Diagnostic("JP001", Severity.ERROR, "not JSON")])
+        InvalidJustificationError([Diagnostic("L01E", Severity.ERROR, "not JSON")])
     )
 
     written = document(refused)

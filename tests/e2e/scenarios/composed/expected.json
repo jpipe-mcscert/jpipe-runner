@@ -1,5 +1,5 @@
 {
-  "schema_version": "2.1",
+  "schema_version": "3.0",
   "justification": "readiness",
   "verdict": "pass",
   "strict": false,
@@ -30,7 +30,7 @@
       "bound_by": [
         "draft:changelog"
       ],
-      "library_sha256": "ffeeeca95210e302c8aa73f8835d20615f35faf0ec5b40e7d3788cd82ecbb89b",
+      "library_sha256": "32f6330ed85beacdaf47fda7c2b65b831aa144b889ad6f17786914ef0926d874",
       "observes": [
         "mock/CHANGELOG.md"
       ],
@@ -75,7 +75,7 @@
       "bound_by": [
         "draft:docs"
       ],
-      "library_sha256": "ffeeeca95210e302c8aa73f8835d20615f35faf0ec5b40e7d3788cd82ecbb89b",
+      "library_sha256": "32f6330ed85beacdaf47fda7c2b65b831aa144b889ad6f17786914ef0926d874",
       "observes": [],
       "sources": [],
       "consumes": [
@@ -140,7 +140,7 @@
       "bound_by": [
         "tested:suite"
       ],
-      "library_sha256": "68884e38b88588903265528f687fd88e371236e625ecfb20f54751ee7ca5d471",
+      "library_sha256": "f52dc6db4a82b9003acc04a70f3f08b92730c2a76821eed9c1ca9165daa0c9f4",
       "observes": [
         "mock/junit.xml"
       ],
@@ -185,7 +185,7 @@
       "bound_by": [
         "tested:coverage"
       ],
-      "library_sha256": "68884e38b88588903265528f687fd88e371236e625ecfb20f54751ee7ca5d471",
+      "library_sha256": "f52dc6db4a82b9003acc04a70f3f08b92730c2a76821eed9c1ca9165daa0c9f4",
       "observes": [
         "mock/coverage.txt"
       ],
@@ -230,7 +230,7 @@
       "bound_by": [
         "tested:testing"
       ],
-      "library_sha256": "68884e38b88588903265528f687fd88e371236e625ecfb20f54751ee7ca5d471",
+      "library_sha256": "f52dc6db4a82b9003acc04a70f3f08b92730c2a76821eed9c1ca9165daa0c9f4",
       "observes": [],
       "sources": [],
       "consumes": [
@@ -272,7 +272,7 @@
       "bound_by": [
         "draft:tests"
       ],
-      "library_sha256": "ffeeeca95210e302c8aa73f8835d20615f35faf0ec5b40e7d3788cd82ecbb89b",
+      "library_sha256": "32f6330ed85beacdaf47fda7c2b65b831aa144b889ad6f17786914ef0926d874",
       "observes": [
         "mock/junit.xml"
       ],
@@ -317,7 +317,7 @@
       "bound_by": [
         "draft:gates"
       ],
-      "library_sha256": "ffeeeca95210e302c8aa73f8835d20615f35faf0ec5b40e7d3788cd82ecbb89b",
+      "library_sha256": "32f6330ed85beacdaf47fda7c2b65b831aa144b889ad6f17786914ef0926d874",
       "observes": [],
       "sources": [],
       "consumes": [
@@ -365,7 +365,7 @@
   ],
   "diagnostics": [
     {
-      "code": "JP008",
+      "code": "V06W",
       "severity": "warning",
       "element": "readiness:hook",
       "message": "draft_steps.the_test_suite_passes is declared as evidence, for 'draft:tests' in 'draft', which composition made the sub-conclusion 'readiness:hook': it runs as a cross-check of the argument below it",

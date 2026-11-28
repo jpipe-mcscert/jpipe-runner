@@ -327,7 +327,7 @@ def test_a_value_too_deep_to_show_is_recorded_without_ending_the_run(release: Re
     assert recorded.repr == "<list object: too deep to show>"
 
 
-def test_jp022_names_where_the_step_raised_relative_to_the_root(tmp_path: Path) -> None:
+def test_e02e_names_where_the_step_raised_relative_to_the_root(tmp_path: Path) -> None:
     (tmp_path / "log.txt").write_text("", encoding="utf-8")
     library = tmp_path / "broken_steps.py"
     library.write_text(
@@ -352,7 +352,7 @@ def test_jp022_names_where_the_step_raised_relative_to_the_root(tmp_path: Path) 
     )
 
 
-def test_jp022_of_an_exception_without_a_message_ends_where_it_was_raised(
+def test_e02e_of_an_exception_without_a_message_ends_where_it_was_raised(
     tmp_path: Path,
 ) -> None:
     (tmp_path / "log.txt").write_text("", encoding="utf-8")
@@ -377,7 +377,7 @@ def test_jp022_of_an_exception_without_a_message_ends_where_it_was_raised(
     assert raised.message == "the step raised RuntimeError at silent_steps.py, line 5"
 
 
-def test_an_exception_fails_the_element_with_jp022_and_its_traceback(release: Release) -> None:
+def test_an_exception_fails_the_element_with_e02e_and_its_traceback(release: Release) -> None:
     release.returns["e1"] = _divide
 
     result = release.run()
@@ -413,7 +413,7 @@ def test_a_step_that_exits_fails_and_an_interrupt_stops_the_run(release: Release
         release.run()
 
 
-def test_a_step_that_returns_no_outcome_fails_with_jp017(release: Release) -> None:
+def test_a_step_that_returns_no_outcome_fails_with_e03e(release: Release) -> None:
     release.returns["s"] = lambda: True
 
     result = release.run()
@@ -424,7 +424,7 @@ def test_a_step_that_returns_no_outcome_fails_with_jp017(release: Release) -> No
     assert _statuses(result)["c"] == (Status.SKIP, ("s",))
 
 
-def test_a_pass_without_a_declared_value_fails_with_jp023_and_stores_nothing(
+def test_a_pass_without_a_declared_value_fails_with_e04e_and_stores_nothing(
     release: Release,
 ) -> None:
     release.returns["e1"] = Pass
@@ -440,7 +440,7 @@ def test_a_pass_without_a_declared_value_fails_with_jp023_and_stores_nothing(
     assert release.called() == ["e1", "e2"]
 
 
-def test_an_undeclared_value_is_dropped_with_a_jp024_warning(release: Release) -> None:
+def test_an_undeclared_value_is_dropped_with_a_e05w_warning(release: Release) -> None:
     release.returns["e1"] = lambda: Pass(a="one", extra=42)
 
     result = release.run()
@@ -471,7 +471,7 @@ def test_a_produced_none_is_a_value(release: Release) -> None:
     assert ("s", {"a": None, "b": 2}) in release.calls
 
 
-def test_an_unreachable_artifact_fails_the_evidence_with_jp019_without_calling_it(
+def test_an_unreachable_artifact_fails_the_evidence_with_e01e_without_calling_it(
     release: Release,
 ) -> None:
     (release.root / "e1.txt").unlink()
@@ -542,7 +542,7 @@ def test_a_strict_run_stops_on_a_warning(release: Release) -> None:
     assert run(RELEASE, registry, root=release.root, strict=True).verdict is Verdict.INVALID
 
 
-# A cross-check (JP008): an evidence step, written for the evidence `draft:hook`, bound to
+# A cross-check (V06W): an evidence step, written for the evidence `draft:hook`, bound to
 # the sub-conclusion composition made of it, argued below it.
 REFINED = model(
     element("c", CONCLUSION),
@@ -592,7 +592,7 @@ def test_a_cross_check_runs_after_the_argument_below_it(tmp_path: Path) -> None:
 
     assert order == ["e", "below", "hook", "top"]
     assert result.verdict is Verdict.PASS
-    assert [d.code for d in result.diagnostics] == ["JP008"]
+    assert [d.code for d in result.diagnostics] == ["V06W"]
 
 
 def test_a_cross_check_is_not_called_when_the_argument_below_it_fails(tmp_path: Path) -> None:
@@ -675,7 +675,7 @@ def test_a_result_is_looked_up_by_element_id(release: Release) -> None:
 def test_without_validation_a_missing_value_is_a_runner_bug_not_a_silent_unset(
     release: Release, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Validation (JP009) guarantees a producer; bypassing it shows the engine checks the
+    # Validation (V09E) guarantees a producer; bypassing it shows the engine checks the
     # invariant rather than passing UNSET to a step.
     monkeypatch.setattr(engine, "RULES", RuleSet([]))
 

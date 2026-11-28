@@ -1,4 +1,4 @@
-"""JP008 `RefinedElement`: a kind that composition changed (ADR-0036).
+"""V06W `RefinedElement`: a kind that composition changed (ADR-0036).
 
 Each transition jPipe 4.0.0 produces is checked on its compiled output, with steps written
 against the source models, as an author would before anyone composed them. The compiler
@@ -31,50 +31,50 @@ WARNING = Severity.WARNING
         pytest.param(
             "refine",
             step(EVIDENCE, "draft:tests"),
-            [("JP008", WARNING, "readiness:hook")],
+            [("V06W", WARNING, "readiness:hook")],
             id="refine: the hook evidence",
         ),
         pytest.param(
             "refine",
             step(CONCLUSION, "tested:tested"),
-            [("JP008", WARNING, "readiness:hook")],
+            [("V06W", WARNING, "readiness:hook")],
             id="refine: the refinement's conclusion",
         ),
         pytest.param(
             "assemble",
             step(CONCLUSION, "tested:tested"),
-            [("JP008", WARNING, "readiness:tested:tested")],
+            [("V06W", WARNING, "readiness:tested:tested")],
             id="assemble: a source's conclusion",
         ),
         pytest.param(
             "dominance",
             step(EVIDENCE, "checked:tests"),
-            [("JP008", WARNING, "release:unified_0")],
+            [("V06W", WARNING, "release:unified_0")],
             id="unification: an evidence merged into a sub-conclusion",
         ),
         pytest.param(
             "chain",
             step(EVIDENCE, "tested:suite"),
-            [("JP008", WARNING, "top:hook")],
+            [("V06W", WARNING, "top:hook")],
             id="chained: an origin two levels down",
         ),
         pytest.param(
             "chain",
             step(CONCLUSION, "covered"),
-            [("JP008", WARNING, "top:hook")],
+            [("V06W", WARNING, "top:hook")],
             id="chained: a tail of an origin's id",
         ),
-        pytest.param("refine", step(CONCLUSION, "draft:documented"), [], id="written so: JP016"),
-        pytest.param("refine", step(EVIDENCE, "readiness:hook"), [], id="the composed id: JP016"),
+        pytest.param("refine", step(CONCLUSION, "draft:documented"), [], id="written so: V05E"),
+        pytest.param("refine", step(EVIDENCE, "readiness:hook"), [], id="the composed id: V05E"),
         pytest.param(
-            "refine", step(EVIDENCE, "readiness:draft:tests"), [], id="the composed alias: JP016"
+            "refine", step(EVIDENCE, "readiness:draft:tests"), [], id="the composed alias: V05E"
         ),
         pytest.param(
-            "assemble", step(CONCLUSION, "readiness:tested:tested"), [], id="assembled id: JP016"
+            "assemble", step(CONCLUSION, "readiness:tested:tested"), [], id="assembled id: V05E"
         ),
         pytest.param("refine", step(SUB_CONCLUSION, "draft:tests"), [], id="declared as it now is"),
         pytest.param("refine", step(EVIDENCE, "tested:suite"), [], id="an unchanged evidence"),
-        pytest.param("refine", step(STRATEGY, "tested:suite"), [], id="a mistake: JP016"),
+        pytest.param("refine", step(STRATEGY, "tested:suite"), [], id="a mistake: V05E"),
     ],
 )
 def test_a_kind_changed_by_composition_is_a_warning(

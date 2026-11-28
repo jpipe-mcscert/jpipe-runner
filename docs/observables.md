@@ -97,9 +97,9 @@ Three rules hold for all of them:
 - **Only evidence observes.** A strategy that needs a file has an evidence below it that
   reads the file and produces what the strategy judges.
 - **Every evidence observes something.** One that observes nothing checks nothing in the
-  world, and validation refuses it (`JP018`).
+  world, and validation refuses it (`V07E`).
 - **Nothing observed is optional.** If one thing an evidence observes cannot be reached,
-  the evidence fails with `JP019` and its step is not called. A check that a file is
+  the evidence fails with `E01E` and its step is not called. A check that a file is
   *absent* does not declare that file.
 
 ## What a path is relative to
@@ -387,7 +387,7 @@ assert Host("localhost").observe(here).value.startswith("127.")
 - `Sighting.of(declared, value)` passes `value` to the step, and records it with its
   SHA-256. `Sighting.of(declared, value, display=False)` hides both.
 - `Sighting.unreachable(declared, what, problem)` says that nothing could be observed:
-  the evidence fails with `JP019`, "`what`, observed as `address`, `problem`", and the
+  the evidence fails with `E01E`, "`what`, observed as `address`, `problem`", and the
   step is not called.
 - A report that holds what `Host` observed cannot be confirmed by `status`: only `Host`
   can look again.
@@ -468,8 +468,10 @@ with tempfile.TemporaryDirectory() as directory:
   ([ADR-0038](adr/0038-independent-steps-run-together.md)): what it computes stays in the
   call, not in a module-level cache or the working directory.
 - **It raises nothing.** An exception in `observe`, such as the `KeyError` of a missing
-  key in `TomlValue`, does not stop the run: the evidence fails with `JP019`, which names
-  the exception. Return `Sighting.unreachable` to say what is wrong in your own words.
+  key in `TomlValue`, does not stop the run: the evidence fails with `E06E`, which names
+  the exception and says the observable is broken. Return `Sighting.unreachable` to say
+  what is wrong in your own words: the evidence then fails with `E01E`, as for a file that
+  does not exist.
 
 ## Testing a step
 
@@ -489,7 +491,7 @@ assert commands_are_found("/usr/bin") == Pass(commands_found=True)
 
 ## When something cannot be observed
 
-Each thing that could not be reached is reported with `JP019`, about the evidence that
+Each thing that could not be reached is reported with `E01E`, about the evidence that
 observes it; all of them are reported, not only the first. The message names what was
 looked for, as the report shows it, and the parameter it was for. The commonest cause is a
 path written from the wrong directory: see

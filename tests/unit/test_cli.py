@@ -345,7 +345,7 @@ def test_a_template_chain_naming_an_unknown_element_warns_and_is_drawn_flat(
     report = json.loads(out)
     assert code == ExitCode.OK
     assert report["verdict"] == "pass"
-    assert [d["code"] for d in report["diagnostics"]] == ["JP026"]
+    assert [d["code"] for d in report["diagnostics"]] == ["L05W"]
     assert "subgraph" not in (workdir / "r.dot").read_text(encoding="utf-8")
     assert _main(capsys, "--strict", *argv)[0] == ExitCode.INVALID
 
@@ -353,7 +353,7 @@ def test_a_template_chain_naming_an_unknown_element_warns_and_is_drawn_flat(
 def test_a_dry_run_is_valid_and_calls_no_step(
     release: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    (release / "mock" / "junit.xml").unlink()  # a run would fail e1 (JP019)
+    (release / "mock" / "junit.xml").unlink()  # a run would fail e1 (E01E)
 
     code, out, _ = _main(capsys, "--dry-run", "--json", *RELEASE)
 
@@ -597,7 +597,7 @@ def test_a_step_bound_to_no_element_is_not_checked(
 
     code, _, err = _main(capsys, "--report", "elsewhere.log", *RELEASE)
 
-    assert code != ExitCode.USAGE, err  # validation then refuses the library: JP015
+    assert code != ExitCode.USAGE, err  # validation then refuses the library: V01E
 
 
 def test_an_output_outside_the_root_is_not_taken_for_a_glob_s(
@@ -681,7 +681,7 @@ def test_a_file_with_other_content_is_left_as_it_was_when_the_run_cannot_check_i
     release: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     (release / "notes.txt").write_text("not events\n", encoding="utf-8")
-    (release / "justification.json").write_text("{", encoding="utf-8")  # refused: JP001
+    (release / "justification.json").write_text("{", encoding="utf-8")  # refused: L01E
 
     code, _, err = _main(capsys, "--events", "notes.txt", *RELEASE)
 
@@ -999,7 +999,7 @@ def test_impact_without_declarations_shows_why_and_exits_3(
     )
 
     assert code == ExitCode.INVALID
-    assert "JP020 error" in out
+    assert "I02E error" in out
 
 
 def test_impact_since_a_revision_asks_git(

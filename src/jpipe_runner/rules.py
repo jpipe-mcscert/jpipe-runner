@@ -4,7 +4,8 @@ Each rule is a class, written to be audited by a human: ``code``, ``severity`` a
 ``summary`` say what it reports, and its docstring says what it checks, why, and how to
 fix what it reports. ``docs/rules.md`` is generated from this module (ADR-0010, #128).
 
-``RULES`` is the rule set every run uses. ``RETIRED`` lists the codes no rule reports any
+``RULES`` is the rule set every run uses. Its codes are ``VnnE`` and ``VnnW``: validation,
+a number, and the severity (ADR-0040). ``RETIRED`` lists the codes no rule reports any
 more: a code never changes meaning, so a retired one is never reused.
 """
 
@@ -48,23 +49,23 @@ class AmbiguousBinding(_FromBindingTable):
 
 
 class ConflictingBinding(_FromBindingTable):
-    """An element is bound by several steps, or a step's ids designate several elements.
+    """An element is bound by several steps.
 
-    Binding is one to one: an element is implemented by at most one function, and a
-    function implements exactly one element. Two functions for one claim would give it two
-    verdicts; one function for two claims would produce its variables twice. The element
-    or the step in conflict is left unbound.
+    Binding is one to one: an element is implemented by at most one function. Two
+    functions for one claim would give it two verdicts, and the runner never picks one.
+    The element is left unbound, and so are the steps that claim it. A step whose ids
+    designate several elements is the opposite mistake, reported by `V15E`.
 
     After `refine`, the hook and the refinement's conclusion are one element, which
-    answers to both ids: binding both is a conflict, not a cross-check.
+    answers to both ids: binding both, in two steps, is a conflict, not a cross-check.
 
-    **Fix:** keep one function per element. When two elements are checked the same way,
-    share the code in a helper, not the step.
+    **Fix:** keep one function per element: remove the element's id from the others. When
+    two elements are checked the same way, share the code in a helper, not the step.
     """
 
     code = binding.CONFLICTING_BINDING
     severity = Severity.ERROR
-    summary = "An element is bound by several steps, or a step to several elements."
+    summary = "An element is bound by several steps."
 
 
 class UnknownBindingTarget(_FromBindingTable):
@@ -84,6 +85,25 @@ class UnknownBindingTarget(_FromBindingTable):
     summary = "An id designates no element of the model."
 
 
+class DivergentStepIds(_FromBindingTable):
+    """A step's ids designate several elements, so it binds none of them.
+
+    A step may give several ids, such as an element's id and one of its aliases, but they
+    must all designate the same element: a function implements exactly one element. One
+    function for two claims would produce its variables twice, and give the same verdict
+    to two claims the argument keeps apart. The step is left unbound, and so are the
+    elements it designates. Several steps that claim one element is the opposite mistake,
+    reported by `V03E`.
+
+    **Fix:** write one function per element. When two elements are checked the same way,
+    share the code in a helper, not the step.
+    """
+
+    code = binding.DIVERGENT_IDS
+    severity = Severity.ERROR
+    summary = "A step's ids designate several elements."
+
+
 class UnboundElement(Rule):
     """An evidence or a strategy of the model has no step.
 
@@ -91,13 +111,13 @@ class UnboundElement(Rule):
     the world, a strategy's judges what its supporters found. Without a step, the claim
     they stand for would be accepted unchecked. Conclusions and sub-conclusions are
     optional: an unbound one takes its status from what supports it. An element left
-    unbound by a conflict, claimed by several steps or designated by a step whose ids
-    designate several elements, is reported by `JP007` instead.
+    unbound by a conflict is reported instead, by `V03E` when several steps claim it, or
+    by `V15E` when a step whose ids designate several elements does.
 
     **Fix:** write its step, `@evidence("id")` or `@strategy("id")`.
     """
 
-    code = "JP005"
+    code = "V04E"
     severity = Severity.ERROR
     summary = "An evidence or a strategy has no step."
 
@@ -138,7 +158,7 @@ class RefinedElement(Rule):
     what the sub-argument produces.
     """
 
-    code = "JP008"
+    code = "V06W"
     severity = Severity.WARNING
     summary = "A step keeps the kind its element had before composition changed it."
 
@@ -168,7 +188,7 @@ class MissingProducer(Rule):
     `consumes` and from the function's parameters.
     """
 
-    code = "JP009"
+    code = "V09E"
     severity = Severity.ERROR
     summary = "A step consumes a variable that no step produces."
 
@@ -188,12 +208,12 @@ class UnconsumedOutput(Rule):
 
     A value nothing reads is either computed for nothing, or meant for a step that forgot
     to consume it. An evidence that produces nothing anyone consumes is reported by
-    `JP012` instead.
+    `V08E` instead.
 
     **Fix:** consume the variable where it is needed, or stop producing it.
     """
 
-    code = "JP011"
+    code = "V12W"
     severity = Severity.WARNING
     summary = "A step produces a variable that no step consumes."
 
@@ -222,7 +242,7 @@ class EvidenceProducesNothing(Rule):
     consume it in the strategy that judges it.
     """
 
-    code = "JP012"
+    code = "V08E"
     severity = Severity.ERROR
     summary = "An evidence produces no value that another step consumes."
 
@@ -247,14 +267,14 @@ class StrategyIgnoresUpstreamOutput(Rule):
 
     A strategy is the reasoning that turns what its supporters found into a claim. A value
     produced right below it and read only further up skips that reasoning: the strategy
-    judges without looking at it. A value nobody consumes is reported by `JP011` or
-    `JP012` instead. A value counts as read further up when a step above draws on that
+    judges without looking at it. A value nobody consumes is reported by `V12W` or
+    `V08E` instead. A value counts as read further up when a step above draws on that
     supporter's value, not merely on a variable of the same name.
 
     **Fix:** consume the variable in the strategy, or produce it where it is used.
     """
 
-    code = "JP013"
+    code = "V13W"
     severity = Severity.WARNING
     summary = "A strategy ignores a value its supporters produce for another step."
 
@@ -290,7 +310,7 @@ class ConsumedBeforeProduced(Rule):
     the producer, among the consumer's supporters.
     """
 
-    code = "JP014"
+    code = "V10E"
     severity = Severity.ERROR
     summary = "A step consumes a variable that no step supporting it produces."
 
@@ -311,7 +331,7 @@ class IncompatibleKind(Rule):
     A step runs only on an element of the kind it is declared with: its signature is built
     for that kind of element, a `@strategy` consuming its supporters' values and an
     `@evidence` observing the world. The one exception is an element whose kind
-    composition changed, bound by a step written against the model it came from (`JP008`).
+    composition changed, bound by a step written against the model it came from (`V06W`).
     Anything else is an authoring mistake, including a step bound by the element's
     composed id with the kind the element had before: that step was written against the
     composed model, where the element has its new kind
@@ -325,7 +345,7 @@ class IncompatibleKind(Rule):
     was written for. If the model was composed by a jPipe older than 4.0.0, recompile it.
     """
 
-    code = "JP016"
+    code = "V05E"
     severity = Severity.ERROR
     summary = "A step's kind differs from its element's, and composition does not explain it."
 
@@ -365,7 +385,7 @@ class EvidenceObservesNothing(Rule):
     `@evidence("id", observes={"changelog": "CHANGELOG.md"})`.
     """
 
-    code = "JP018"
+    code = "V07E"
     severity = Severity.ERROR
     summary = "An evidence observes no artifact."
 
@@ -396,7 +416,7 @@ class AmbiguousConsumption(Rule):
     values, map two parameters to the same variable, each with its own `by`.
     """
 
-    code = "JP025"
+    code = "V11E"
     severity = Severity.ERROR
     summary = "Several steps that support a step produce a variable it consumes."
 
@@ -414,7 +434,7 @@ class AmbiguousConsumption(Rule):
 
 
 def _naming(consumed: Consumption, ctx: ValidationContext) -> str:
-    """The fix of a JP025: the entry of ``consumes`` to write for each parameter that
+    """The fix of a V11E: the entry of ``consumes`` to write for each parameter that
     receives the ambiguous variable, leaving the step's other entries as they are."""
     variable, by = consumed.input.variable, consumed.input.by
     example = consumed.candidates[0].element.id
@@ -459,7 +479,7 @@ def _distinct(ctx: ValidationContext) -> Iterator[Consumption]:
 
 
 def _unsupported(consumed: Consumption) -> str:
-    """What a JP014 says of ``consumed``: who produces its variable, if not a supporter."""
+    """What a V10E says of ``consumed``: who produces its variable, if not a supporter."""
     step, variable, by = consumed.consumer.step.name, consumed.input.variable, consumed.input.by
     named = consumed.reachable or consumed.producers
     ids = ", ".join(repr(p.element.id) for p in named)
@@ -489,41 +509,6 @@ def _evidence_without_use(bound: Binding, ctx: ValidationContext) -> bool:
     )
 
 
-class DanglingTemplateChain(Rule):
-    """The template chain the compiler wrote names an element the model does not have.
-
-    jPipe 4.0.0 writes, beside a justification that implements a template, how it draws
-    the templates (`implements`): which elements each template holds, and the `@support`s
-    filled further down. Only the diagram reads it. The run reads the elements and the
-    relations, which already are the whole argument. So a chain that names an element the
-    model does not have, by its own id, is set aside rather than refusing an argument that
-    runs: a diagram of it is drawn flat, as for a justification compiled by an earlier
-    jPipe ([ADR-0029](adr/0029-the-runner-draws-the-dataflow.md)). The compiler writes a
-    chain that matches the elements, so the warning says that the JSON file was edited, or
-    written by something else, since it was compiled. As for every warning, a strict run
-    counts it as an error.
-
-    **Fix:** compile the justification again from its jPipe source. If the warning stays,
-    report it to the jPipe compiler. Until then, only the diagram's template clusters are
-    missing.
-    """
-
-    code = "JP026"
-    severity = Severity.WARNING
-    summary = "The template chain names an element that does not exist: it is not drawn."
-
-    def check(self, ctx: ValidationContext) -> Iterator[Diagnostic]:
-        if unknown := ctx.justification.unknown_in_template_chain:
-            names = ", ".join(map(repr, unknown))
-            which = "which is not an element" if len(unknown) == 1 else "none of which is one"
-            yield self.diagnostic(
-                f"the template chain names {names}, {which}, so a diagram of the argument "
-                f"is drawn without its templates",
-                fix="Compile the justification again from its source; if this stays, "
-                "report it to jPipe.",
-            )
-
-
 class UnreadInput(Rule):
     """A step never reads a value it consumes or an artifact it observes.
 
@@ -531,7 +516,7 @@ class UnreadInput(Rule):
     judges from the coverage, and an evidence that observes `CHANGELOG.md` looks at it.
     The signature check makes each such input reach the function as a parameter; this rule
     checks that the function reads it. A step that never does claims a dependency it does
-    not have, `StrategyIgnoresUpstreamOutput` (`JP013`) is satisfied by the declaration
+    not have, `StrategyIgnoresUpstreamOutput` (`V13W`) is satisfied by the declaration
     alone, and `jpipe-runner impact` reports the step as affected by changes that cannot
     affect it.
 
@@ -546,7 +531,7 @@ class UnreadInput(Rule):
     `**kwargs`.
     """
 
-    code = "JP027"
+    code = "V14W"
     severity = Severity.WARNING
     summary = "A step never reads a value it consumes or an artifact it observes."
 
@@ -574,32 +559,26 @@ class UnreadInput(Rule):
 
 RULES = RuleSet(
     [
-        UnboundElement(),
+        UnknownBindingTarget(),
         AmbiguousBinding(),
         ConflictingBinding(),
-        RefinedElement(),
-        MissingProducer(),
-        UnconsumedOutput(),
-        EvidenceProducesNothing(),
-        StrategyIgnoresUpstreamOutput(),
-        ConsumedBeforeProduced(),
-        UnknownBindingTarget(),
+        UnboundElement(),
         IncompatibleKind(),
+        RefinedElement(),
         EvidenceObservesNothing(),
+        EvidenceProducesNothing(),
+        MissingProducer(),
+        ConsumedBeforeProduced(),
         AmbiguousConsumption(),
-        DanglingTemplateChain(),
+        UnconsumedOutput(),
+        StrategyIgnoresUpstreamOutput(),
         UnreadInput(),
+        DivergentStepIds(),
     ]
 )
 """Every rule, run on every validation."""
 
-RETIRED: Mapping[str, tuple[str, str]] = {
-    "JP010": (
-        "DuplicateProducer",
-        "Several steps produced the same variable. Since 4.1.0, a consumed variable "
-        "resolves among its consumer's supporters "
-        "([ADR-0031](adr/0031-variables-resolve-among-supporters.md)): two producers of one "
-        "name are an error only when one consumer can see both, which `JP025` reports.",
-    ),
-}
-"""The codes no rule reports any more: for each, the rule's name and what replaced it."""
+RETIRED: Mapping[str, tuple[str, str]] = {}
+"""The codes no rule reports any more: for each, the rule's name and what replaced it. The
+codes of the earlier scheme, ``JPnnn``, are listed with their replacements in
+``docs/rules.md`` (ADR-0040)."""

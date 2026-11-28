@@ -1,4 +1,4 @@
-"""JP011 `UnconsumedOutput`: a produced variable is consumed."""
+"""V12W `UnconsumedOutput`: a produced variable is consumed."""
 
 import pytest
 
@@ -34,18 +34,18 @@ WARNING = Severity.WARNING
                 step(EVIDENCE, "m:e", produces=["x"]),
                 step(STRATEGY, "m:s", consumes=["x"], produces=["y"]),
             ],
-            [("JP011", WARNING, "m:s")],
+            [("V12W", WARNING, "m:s")],
             id="a strategy's output",
         ),
         pytest.param(
             [step(EVIDENCE, "m:e", produces=["x", "z"]), step(STRATEGY, "m:s", consumes=["x"])],
-            [("JP011", WARNING, "m:e")],
+            [("V12W", WARNING, "m:e")],
             id="one of an evidence's outputs",
         ),
         pytest.param(
             [step(EVIDENCE, "m:e", produces=["z"]), step(STRATEGY, "m:s")],
             [],
-            id="all of an evidence's outputs: JP012",
+            id="all of an evidence's outputs: V08E",
         ),
         pytest.param(
             [

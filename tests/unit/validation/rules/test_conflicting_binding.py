@@ -1,4 +1,4 @@
-"""JP007 `ConflictingBinding`: reports what the binding table found under its code (ADR-0007).
+"""V03E `ConflictingBinding`: reports what the binding table found under its code (ADR-0007).
 
 Resolution itself is tested in tests/unit/test_binding.py.
 """
@@ -32,14 +32,10 @@ MODEL = model(
     [
         pytest.param(
             [step(EVIDENCE, "a:e", name="f"), step(EVIDENCE, "m:a:e", name="g")],
-            [("JP007", Severity.ERROR, "m:a:e")],
+            [("V03E", Severity.ERROR, "m:a:e")],
             id="one element, two steps",
         ),
-        pytest.param(
-            [step(EVIDENCE, "a:e", "b:e")],
-            [("JP007", Severity.ERROR, None)],
-            id="one step, two elements",
-        ),
+        pytest.param([step(EVIDENCE, "a:e", "b:e")], [], id="one step, two elements: V15E"),
         pytest.param([step(EVIDENCE, "a:e", "m:a:e")], [], id="two ids of one element"),
         pytest.param(
             [step(EVIDENCE, "a:e", name="f"), step(EVIDENCE, "b:e", name="g")],

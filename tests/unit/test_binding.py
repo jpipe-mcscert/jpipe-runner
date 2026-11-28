@@ -11,6 +11,7 @@ from jpipe_runner import Outcome, Pass, conclusion, evidence, loader, strategy
 from jpipe_runner.binding import (
     AMBIGUOUS_BINDING,
     CONFLICTING_BINDING,
+    DIVERGENT_IDS,
     UNKNOWN_BINDING_TARGET,
     AmbiguousIdError,
     Binding,
@@ -180,7 +181,7 @@ def test_several_ids_of_a_step_may_designate_its_element() -> None:
     )
 
 
-def test_an_id_that_designates_no_element_is_jp015() -> None:
+def test_an_id_that_designates_no_element_is_v01e() -> None:
     @evidence("e_metrics")
     def typo() -> Outcome:
         return Pass()
@@ -200,7 +201,7 @@ def test_a_step_with_one_unknown_id_still_binds_by_the_others() -> None:
     assert table.step_for(METRIC.id) == declared(half_typo)
 
 
-def test_an_ambiguous_id_is_jp006() -> None:
+def test_an_ambiguous_id_is_v02e() -> None:
     @evidence("e")
     def which() -> Outcome:
         return Pass()
@@ -211,7 +212,7 @@ def test_an_ambiguous_id_is_jp006() -> None:
     assert table.bindings == ()
 
 
-def test_an_element_bound_by_two_functions_is_jp007_and_left_unbound() -> None:
+def test_an_element_bound_by_two_functions_is_v03e_and_left_unbound() -> None:
     @evidence("rigor:r17:e_metric")
     def again() -> Outcome:
         return Pass()
@@ -222,13 +223,13 @@ def test_an_element_bound_by_two_functions_is_jp007_and_left_unbound() -> None:
     assert table.step_for("C1") == declared(done)
 
 
-def test_a_function_bound_to_two_elements_is_jp007_and_left_unbound() -> None:
+def test_a_function_bound_to_two_elements_is_v15e_and_left_unbound() -> None:
     @strategy("e_metric", "C1")
     def everything() -> Outcome:
         return Pass()
 
     table = BindingTable(justification(METRIC), registry(everything))
-    assert codes(table) == [(CONFLICTING_BINDING, None)]
+    assert codes(table) == [(DIVERGENT_IDS, None)]
     assert table.bindings == ()
 
 

@@ -23,8 +23,8 @@ was written for (ADR-0036). An id qualified by the composed model's name was wri
 against the composed model, so it designates no origin.
 
 A ``BindingTable`` binds a registry's steps to a model's elements, one to one, and reports
-every id that designates no element (JP015) or several (JP006), and every element or step
-bound more than once (JP007).
+every id that designates no element (V01E) or several (V02E), every element bound by
+several steps (V03E), and every step whose ids designate several elements (V15E).
 """
 
 from collections.abc import Iterator
@@ -35,9 +35,10 @@ from jpipe_runner.diagnostics import Diagnostic, Severity
 from jpipe_runner.model import Element, Justification, Origin
 from jpipe_runner.steps import Step, StepRegistry
 
-AMBIGUOUS_BINDING = "JP006"
-CONFLICTING_BINDING = "JP007"
-UNKNOWN_BINDING_TARGET = "JP015"
+UNKNOWN_BINDING_TARGET = "V01E"
+AMBIGUOUS_BINDING = "V02E"
+CONFLICTING_BINDING = "V03E"
+DIVERGENT_IDS = "V15E"
 
 
 class AmbiguousIdError(LookupError):
@@ -55,7 +56,7 @@ class Resolver:
 
     def __init__(self, justification: Justification) -> None:
         self._name = justification.name
-        # Every id and alias designates one element: the model refuses anything else (JP002).
+        # Every id and alias designates one element: the model refuses anything else (L02E).
         self._exact = {key: element for element in justification for key in element.ids}
         self._keys = [(key.split(":"), element) for key, element in self._exact.items()]
 
@@ -117,7 +118,7 @@ class BindingTable:
     """The steps of a registry bound to the elements of a model, one to one.
 
     Every problem is collected, not raised: ``diagnostics`` lists them in the registry's
-    order, and an element or a step involved in a JP007 conflict is left unbound; the
+    order, and an element or a step involved in a V03E or V15E conflict is left unbound; the
     elements it concerns are ``contested``. ``bindings`` are in model order.
     """
 
@@ -168,7 +169,7 @@ class BindingTable:
 
     @property
     def contested(self) -> frozenset[str]:
-        """The ids of the elements a JP007 conflict concerns: claimed by several steps, or
+        """The ids of the elements a V03E or V15E conflict concerns: claimed by several steps, or
         designated by a step that designates several. None of them is bound."""
         return self._contested
 
@@ -231,7 +232,7 @@ def _bind(
         ids = ", ".join(map(repr, targets))
         problems.append(
             Diagnostic(
-                CONFLICTING_BINDING,
+                DIVERGENT_IDS,
                 Severity.ERROR,
                 f"{step.name}: its ids designate {len(targets)} elements: {ids}",
                 fix="Bind a function to one element: write one function per element.",

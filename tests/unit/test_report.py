@@ -8,7 +8,7 @@ import pytest
 from jpipe_runner import Fail, Outcome, Pass, evidence, strategy
 from jpipe_runner.diagnostics import Diagnostic, Severity, shown_path, user_traceback
 from jpipe_runner.engine import STEP_RAISED, Status, Verdict
-from jpipe_runner.libraries import LibraryLoadError
+from jpipe_runner.libraries import StepLibraryLoadError
 from jpipe_runner.model import InvalidJustificationError
 from jpipe_runner.observables import Context, Observable, Sighting
 from jpipe_runner.report import ElementReport, Frame, RunReport, Summary, Trace
@@ -118,11 +118,11 @@ def test_the_summary_counts_statuses_and_severities(root: Path) -> None:
 
 
 def test_a_run_stopped_by_validation_lists_the_elements_with_their_bindings(root: Path) -> None:
-    report = _report(root, first, second)  # s has no step (JP005), so e1 and e2 feed nothing
+    report = _report(root, first, second)  # s has no step (V04E), so e1 and e2 feed nothing
 
     assert report.verdict is Verdict.INVALID
     assert not report.ran
-    assert [d.code for d in report.diagnostics] == ["JP005", "JP012", "JP012"]
+    assert [d.code for d in report.diagnostics] == ["V04E", "V08E", "V08E"]
     assert [(e.id, e.status, e.step) for e in report.elements] == [
         ("e1", None, f"{MODULE}.first"),
         ("e2", None, f"{MODULE}.second"),
@@ -145,7 +145,7 @@ def test_a_strict_run_is_reported_as_strict(root: Path) -> None:
 
 
 def test_a_refused_model_is_reported_without_elements() -> None:
-    problem = Diagnostic("JP004", Severity.ERROR, "a cycle", element="a")
+    problem = Diagnostic("L04E", Severity.ERROR, "a cycle", element="a")
 
     report = RunReport.refused(InvalidJustificationError([problem]), strict=True)
 
@@ -155,9 +155,9 @@ def test_a_refused_model_is_reported_without_elements() -> None:
 
 
 def test_libraries_that_cannot_be_imported_are_reported_with_the_unbound_model() -> None:
-    problem = Diagnostic("JP020", Severity.ERROR, "steps.py cannot be imported")
+    problem = Diagnostic("I02E", Severity.ERROR, "steps.py cannot be imported")
 
-    report = RunReport.not_imported(RELEASE, LibraryLoadError([problem]))
+    report = RunReport.not_imported(RELEASE, StepLibraryLoadError([problem]))
 
     assert (report.justification, report.verdict, report.diagnostics) == (
         "m",
@@ -272,17 +272,17 @@ def test_a_trace_keeps_the_exception_it_was_raised_from(
 
 
 def test_a_diagnostic_without_a_traceback_has_no_trace() -> None:
-    diagnostic = Diagnostic("JP005", Severity.ERROR, "no step")
+    diagnostic = Diagnostic("V04E", Severity.ERROR, "no step")
 
     assert RunReport(None, Verdict.INVALID, diagnostics=(diagnostic,)).trace(diagnostic) is None
 
 
 def test_a_diagnostics_traceback_does_not_make_it_different() -> None:
     traced = Diagnostic(
-        "JP022", Severity.ERROR, "raised", traceback=user_traceback(_caught(KeyError()))
+        "E02E", Severity.ERROR, "raised", traceback=user_traceback(_caught(KeyError()))
     )
 
-    assert traced == Diagnostic("JP022", Severity.ERROR, "raised")
+    assert traced == Diagnostic("E02E", Severity.ERROR, "raised")
 
 
 @pytest.mark.parametrize(
@@ -319,7 +319,7 @@ def unobservable(db: object) -> Outcome:
 def test_an_observable_that_raises_is_reported_under_its_class_name(
     root: Path, dry_run: bool
 ) -> None:
-    """The run reports JP019; building the report must not raise in its turn."""
+    """The run reports E01E; building the report must not raise in its turn."""
     report = _report(root, unobservable, second, gates, dry_run=dry_run)
 
     (e1,) = (element for element in report.elements if element.id == "e1")

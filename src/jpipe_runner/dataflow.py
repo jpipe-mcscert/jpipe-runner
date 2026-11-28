@@ -10,10 +10,10 @@ steps may therefore produce the same variable, as libraries written apart do, as
 no consumer can see both, and a step that sees both names the one it means.
 
 A ``DataflowTable`` resolves every input of every bound step once, after binding. It is
-what the rules check (JP009, JP011 to JP014, JP025), what the engine passes to each step,
+what the rules check (V08E to V13W), what the engine passes to each step,
 and what the report says each step received. An id given as ``by`` designates an element
-as a step's own ids do (ADR-0007): one that designates no element is JP015, one that
-designates several is JP006.
+as a step's own ids do (ADR-0007): one that designates no element is V01E, one that
+designates several is V02E.
 """
 
 from collections.abc import Iterator
@@ -62,8 +62,8 @@ class Consumption:
     def sources(self) -> tuple[Binding, ...]:
         """The steps it draws on: its candidates, or, when none supports the consumer, the
         producers it names, or when it names none, every producer of its variable. The
-        mistake is then reported on the consumer (JP014, JP015, JP006), not again on each
-        producer as an unconsumed value (JP011, JP012)."""
+        mistake is then reported on the consumer (V10E, V01E, V02E), not again on each
+        producer as an unconsumed value (V12W, V08E)."""
         return self.candidates or self.reachable or self.producers
 
 
@@ -82,7 +82,7 @@ class DataflowTable:
 
     ``consumptions`` are in model order of their consumers, then in the order of each
     step's inputs. ``diagnostics`` are the ids given as ``by`` that designate no element
-    (JP015) or several (JP006).
+    (V01E) or several (V02E).
     """
 
     def __init__(self, justification: Justification, bindings: BindingTable) -> None:

@@ -26,7 +26,7 @@ from jpipe_runner.observables import HIDDEN, Observation
 from jpipe_runner.records import Decoded, Uncopied, canonical_repr, type_name
 from jpipe_runner.report import ElementReport, RunReport, Selection, Summary, Trace
 
-SCHEMA_VERSION = "2.1"
+SCHEMA_VERSION = "3.0"
 
 SCHEMA: dict[str, Any] = json.loads(
     files("jpipe_runner").joinpath("schema/report.schema.json").read_text(encoding="utf-8")

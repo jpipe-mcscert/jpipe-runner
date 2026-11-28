@@ -1,12 +1,12 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "jpipe-runner report 2.1",
+  "title": "jpipe-runner report 3.0",
   "description": "What a run of jpipe-runner concluded (ADR-0011): every element of the justification, with its status, its step and what that step declares, observed and produced; then every diagnostic. Within a major version, a minor version only adds optional fields: a consumer ignores fields it does not know. This schema is strict, so that the runner cannot emit a field it does not document. Documented in docs/report-schema.md.",
   "type": "object",
   "required": ["schema_version", "justification", "verdict", "strict", "summary", "elements", "diagnostics", "diagram"],
   "additionalProperties": false,
   "properties": {
-    "schema_version": {"const": "2.1"},
+    "schema_version": {"const": "3.0"},
     "justification": {
       "description": "The justification's name, or null if the model was refused before it could be read.",
       "type": ["string", "null"]
@@ -26,7 +26,7 @@
       "items": {"$ref": "#/$defs/element"}
     },
     "diagnostics": {
-      "description": "Every problem found: loading the model, importing the libraries or validating them, then running each element, in topological order.",
+      "description": "Every problem found: loading the model, importing the step libraries or validating them, then running each element, in topological order.",
       "type": "array",
       "items": {"$ref": "#/$defs/diagnostic"}
     },
@@ -281,9 +281,9 @@
       "additionalProperties": false,
       "properties": {
         "code": {
-          "description": "The contract: a code never changes meaning. docs/rules.md lists them.",
+          "description": "The contract: a code never changes meaning. Its phase (L loading the model, I importing the step libraries, V validation, E executing a step), its number within the phase, and the severity it is declared with (E error, W warning): a strict run reports a W code as an error. docs/rules.md lists them.",
           "type": "string",
-          "pattern": "^JP[0-9]{3}$"
+          "pattern": "^[LIVE][0-9]{2}[EW]$"
         },
         "severity": {"enum": ["error", "warning", "info"]},
         "element": {
@@ -296,7 +296,7 @@
         },
         "fix": {"type": ["string", "null"]},
         "traceback": {
-          "description": "The exception behind it, for a step that raised (JP022) or a library that failed to import (JP020).",
+          "description": "The exception behind it, for a step that raised (E02E), a library that failed to import (I02E), or a declaration the authoring API refused (I03E).",
           "oneOf": [{"$ref": "#/$defs/traceback"}, {"type": "null"}]
         }
       }

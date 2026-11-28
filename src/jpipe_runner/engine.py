@@ -16,10 +16,11 @@ in the same order (ADR-0038):
 - an **unbound** conclusion or sub-conclusion passes, since all its supporters passed.
   One that nothing supports is skipped: nothing judges it.
 
-A step's mistakes fail its element, with a diagnostic, and the run goes on: an exception
-(``JP022``), anything but an outcome (``JP017``), an unreachable artifact (``JP019``), or
-a ``Pass`` without a value the step declares (``JP023``). A value a ``Pass`` carries
-without declaring it is dropped, with a warning (``JP024``).
+A step's mistakes fail its element, with a diagnostic, and the run goes on: an
+unreachable artifact (``E01E``), an exception (``E02E``), anything but an outcome
+(``E03E``), a ``Pass`` without a value the step declares (``E04E``), or an observable of
+the library that is broken (``E06E``). A value a ``Pass`` carries without declaring it is
+dropped, with a warning (``E05W``).
 
 The verdict is ``FAIL`` if an element failed, ``SKIP`` if one was skipped, and ``PASS``
 otherwise; ``INVALID`` when validation stopped the run. A dry run validates and calls no
@@ -61,9 +62,9 @@ from jpipe_runner.steps import StepRegistry
 from jpipe_runner.validation import ValidationContext, ValidationReport
 from jpipe_runner.values import UNSET, ValueStore
 
-STEP_RAISED = "JP022"
-DECLARED_VALUE_MISSING = "JP023"
-UNDECLARED_VALUE = "JP024"
+STEP_RAISED = "E02E"
+DECLARED_VALUE_MISSING = "E04E"
+UNDECLARED_VALUE = "E05W"
 
 _LOG = logging.getLogger(__name__)
 
@@ -127,7 +128,7 @@ class ElementResult:
     and whether it was reached, in the order the step declares them; empty when the step
     observed nothing, or was not called."""
     diagnostics: tuple[Diagnostic, ...] = ()
-    """What went wrong while running it. A step that raised is reported with ``JP022``,
+    """What went wrong while running it. A step that raised is reported with ``E02E``,
     which carries the traceback."""
     inputs: tuple[Received, ...] = ()
     """What each parameter of its step receives, and from which element: whether the step
@@ -538,9 +539,9 @@ class _Run:
         return replace(result, reached=observed.sources)  # NOSONAR
 
     def _consumed(self, consumed: Consumption) -> Any:
-        # Validation guarantees one producer among the consumer's supporters (JP009, JP014,
-        # JP025), and an element runs only once its supporters passed, which stored what
-        # they declare (JP023).
+        # Validation guarantees one producer among the consumer's supporters (V09E, V10E,
+        # V11E), and an element runs only once its supporters passed, which stored what
+        # they declare (E04E).
         producer, name = consumed.producer, consumed.input.variable
         value = UNSET if producer is None else self._values.get(name, producer.element.id)
         if value is UNSET:

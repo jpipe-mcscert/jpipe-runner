@@ -1,4 +1,4 @@
-"""JP005 `UnboundElement`: every evidence and strategy has a step."""
+"""V04E `UnboundElement`: every evidence and strategy has a step."""
 
 import pytest
 
@@ -31,8 +31,8 @@ ERROR = Severity.ERROR
 @pytest.mark.parametrize(
     ("steps", "expected"),
     [
-        pytest.param([], [("JP005", ERROR, "m:e"), ("JP005", ERROR, "m:s")], id="no step"),
-        pytest.param([step(EVIDENCE, "m:e")], [("JP005", ERROR, "m:s")], id="no strategy step"),
+        pytest.param([], [("V04E", ERROR, "m:e"), ("V04E", ERROR, "m:s")], id="no step"),
+        pytest.param([step(EVIDENCE, "m:e")], [("V04E", ERROR, "m:s")], id="no strategy step"),
         pytest.param(
             [step(EVIDENCE, "m:e"), step(STRATEGY, "m:s")],
             [],
@@ -41,12 +41,12 @@ ERROR = Severity.ERROR
         pytest.param(
             [step(EVIDENCE, "m:e", name="f"), step(EVIDENCE, "e", name="g"), step(STRATEGY, "s")],
             [],
-            id="claimed twice: JP007",
+            id="claimed twice: V03E",
         ),
         pytest.param(
             [step(EVIDENCE, "m:e", "m:s")],
             [],
-            id="one step claiming both: JP007",
+            id="one step claiming both: V03E",
         ),
     ],
 )

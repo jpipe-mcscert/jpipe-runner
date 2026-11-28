@@ -1,5 +1,5 @@
 {
-  "schema_version": "2.1",
+  "schema_version": "3.0",
   "justification": null,
   "verdict": "invalid",
   "strict": false,
@@ -15,7 +15,7 @@
   "elements": [],
   "diagnostics": [
     {
-      "code": "JP004",
+      "code": "L04E",
       "severity": "error",
       "element": "S1",
       "message": "the relations form a cycle: 'S1' -> 'S2' -> 'S1'",

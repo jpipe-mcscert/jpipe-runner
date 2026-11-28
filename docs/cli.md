@@ -97,8 +97,9 @@ implements a template is drawn as the compiler draws it: each template a cluster
 supports drawn from the placeholders, even when a variable links their ends. The
 justification must be compiled by jPipe 4.0.0 or later, which writes the template chain to
 its JSON; an older one draws the argument flat, as does one whose chain names an element
-it does not have, with a warning ([`JP026`](rules.md#jp026-danglingtemplatechain)). The suffix of the file is
-its format: `dot`, `gif`, `jpeg`, `jpg`, `pdf`, `png` or `svg`. Every format but `dot`
+it does not have, with a warning
+([`L05W`](rules.md#codes-reported-outside-validation)). The suffix of the file is its
+format: `dot`, `gif`, `jpeg`, `jpg`, `pdf`, `png` or `svg`. Every format but `dot`
 needs Graphviz's `dot` command. The report records where the diagram was written, and the
 text report says so above the verdict. A status never moves a node: the elements and files
 are where a dry run puts them. With `--events`, a run that calls its steps also draws its
@@ -232,7 +233,7 @@ together, since an element's events may come between another's.
 
 **It is for libraries written for it.** A library that relies on model order breaks: if
 one step writes a file that an evidence observes, the evidence may run first and fail with
-`JP019`, since nothing in an argument can make an evidence wait for another step. So may a
+`E01E`, since nothing in an argument can make an evidence wait for another step. So may a
 library whose steps change the working directory or the environment. [`authoring.md`](authoring.md#steps-that-run-together) says
 what a step must not do to run with `--jobs`.
 
@@ -335,7 +336,7 @@ be installed there:
   only through `--python-path`. The step library's own directory is not added for you.
 - A step that imports a module when it runs finds it the same way.
 
-A module that cannot be found stops the run before validation, with `JP020`, the line of
+A module that cannot be found stops the run before validation, with `I02E`, the line of
 the library that imports it, and exit code 3. `-v` says which Python ran the steps.
 
 ## Impact analysis
@@ -430,7 +431,7 @@ justification.
 
 **Both are only as good as the declarations.** They see the files each evidence declares
 it observes, and nothing else: a file a step reads without declaring it is invisible to
-them. An evidence that observes nothing is an error (`JP018`), so every evidence declares
+them. An evidence that observes nothing is an error (`V07E`), so every evidence declares
 something, but whether it declares everything it reads is up to its author.
 
 ## Where to go next

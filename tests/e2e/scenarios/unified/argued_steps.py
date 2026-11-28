@@ -3,7 +3,7 @@
 Every id binds through the tail of its prefixed id (`argued:suite` binds
 `release:argued:suite`). The sub-conclusion `argued:tested` is left unbound: in the
 composed model it is `release:unified_0`, which checked_steps.py binds through
-`checked:tests`. Binding it here too would be two functions for one element (JP007).
+`checked:tests`. Binding it here too would be two functions for one element (V03E).
 """
 
 from pathlib import Path
@@ -35,6 +35,6 @@ def the_changelog_and_api_docs_are_current() -> Outcome:
     claim holds: it has nothing more to judge. In `argued` alone, that claim is an
     unbound sub-conclusion, which produces nothing. Once unified, it is bound to the
     step of `checked`, which produces `code_tested`, a variable this library could not
-    know: validation warns that the strategy ignores it (JP013).
+    know: validation warns that the strategy ignores it (V13W).
     """
     return Pass()

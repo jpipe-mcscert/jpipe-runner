@@ -1,4 +1,4 @@
-"""JP012 `EvidenceProducesNothing`: an evidence produces a value another step consumes."""
+"""V08E `EvidenceProducesNothing`: an evidence produces a value another step consumes."""
 
 import pytest
 
@@ -31,15 +31,15 @@ ERROR = Severity.ERROR
 @pytest.mark.parametrize(
     ("steps", "expected"),
     [
-        pytest.param([step(EVIDENCE, "m:e")], [("JP012", ERROR, "m:e")], id="produces nothing"),
+        pytest.param([step(EVIDENCE, "m:e")], [("V08E", ERROR, "m:e")], id="produces nothing"),
         pytest.param(
             [step(EVIDENCE, "m:e", produces=["x"]), step(STRATEGY, "m:s")],
-            [("JP012", ERROR, "m:e")],
+            [("V08E", ERROR, "m:e")],
             id="produces what no step consumes",
         ),
         pytest.param(
             [step(EVIDENCE, "m:sc"), step(STRATEGY, "m:s")],
-            [("JP012", ERROR, "m:sc")],
+            [("V08E", ERROR, "m:sc")],
             id="the step's kind decides, not the element's",
         ),
         pytest.param(
@@ -59,7 +59,7 @@ ERROR = Severity.ERROR
                 step(STRATEGY, "m:s", consumes={"x": Produced("x", by="m:nowhere")}),
             ],
             [],
-            id="consumed by a step whose by designates nothing: JP015",
+            id="consumed by a step whose by designates nothing: V01E",
         ),
         pytest.param(
             [
@@ -67,7 +67,7 @@ ERROR = Severity.ERROR
                 step(STRATEGY, "m:s", consumes={"x": Produced("x", by="m:sc")}),
             ],
             [],
-            id="consumed by a step whose by names no producer: JP014",
+            id="consumed by a step whose by names no producer: V10E",
         ),
     ],
 )

@@ -21,11 +21,11 @@ EXIT_CODES = {0: "ok", 1: "justification failed", 3: "nothing ran"}
 
 # The scenarios whose model the loader refuses, and the codes it refuses them with. Their
 # libraries still import, but bind to nothing: there is no model to bind them to.
-REFUSED_MODELS = {"circular_dependency": ["JP004"]}
+REFUSED_MODELS = {"circular_dependency": ["L04E"]}
 
 # The scenarios whose step libraries cannot be imported, and the codes the loader reports.
 # Nothing is validated or run.
-REFUSED_LIBRARIES = {"import_error": ["JP020"]}
+REFUSED_LIBRARIES = {"import_error": ["I02E"]}
 
 _REQUIRED = {"description": str, "origin": str, "libraries": list, "exit_code": int}
 _OPTIONAL = {"python_path": list, "exercises": list}

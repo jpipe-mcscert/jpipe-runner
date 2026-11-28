@@ -26,7 +26,7 @@ and add a row to this table.
 | [0007](0007-binding-resolution.md) | Binding resolution, and why elements carry several ids | accepted |
 | [0008](0008-drop-external-variable-injection.md) | Drop external variable injection | accepted |
 | [0009](0009-separate-registry-from-value-store.md) | Separate the declaration registry from the per-run value store | accepted, amended by [0031](0031-variables-resolve-among-supporters.md) |
-| [0010](0010-diagnostics-as-data-rules-as-objects.md) | Diagnostics as data, rules as objects, real severity levels | accepted |
+| [0010](0010-diagnostics-as-data-rules-as-objects.md) | Diagnostics as data, rules as objects, real severity levels | accepted, amended by [0040](0040-a-code-says-its-phase-and-severity.md) |
 | [0011](0011-json-report-is-the-machine-readable-contract.md) | The JSON report is the machine-readable contract | accepted, amended by [0024](0024-dry-run-verdict-and-both-diagrams.md) and [0029](0029-the-runner-draws-the-dataflow.md) |
 | [0012](0012-extract-the-github-action.md) | The GitHub Action leaves for jpipe-ci-actions, and runs v4 only | accepted |
 | [0013](0013-kind-divergence-under-composition.md) | Kind divergence under composition is a warning, not an error | superseded by [0036](0036-a-step-runs-on-the-kind-it-was-written-for.md) |
@@ -53,3 +53,4 @@ and add a row to this table.
 | [0037](0037-a-step-reads-what-it-is-passed.md) | A step reads what it is passed, as its bytecode shows | accepted |
 | [0038](0038-independent-steps-run-together.md) | Independent steps run together, on threads, when asked | accepted |
 | [0039](0039-an-incremental-run-reruns-what-changed.md) | An incremental run reruns what changed since a report, and reuses the rest | accepted |
+| [0040](0040-a-code-says-its-phase-and-severity.md) | A diagnostic code says its phase and its severity | accepted |

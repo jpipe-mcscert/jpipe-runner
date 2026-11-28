@@ -130,24 +130,24 @@ against the model before any step runs, and reports every problem at once. These
 checks a v3 library most often fails; [`rules.md`](rules.md) describes them all, with
 their fixes.
 
-- **Every evidence observes something** (`JP018`): declare the files it reads with
+- **Every evidence observes something** (`V07E`): declare the files it reads with
   `observes`. A placeholder that returns `Pass()` is fake evidence.
-- **Every evidence produces a value another step consumes** (`JP012`), so that the
+- **Every evidence produces a value another step consumes** (`V08E`), so that the
   strategy above it judges the facts, not only a verdict.
-- **Binding is one to one** (`JP007`): v3 let one function's ids bind several elements.
+- **Binding is one to one** (`V15E`): v3 let one function's ids bind several elements.
   Share the code in a helper, and give each element its own step.
-- **An id that designates no element is an error** (`JP015`): v3 ignored it, so a typo
+- **An id that designates no element is an error** (`V01E`): v3 ignored it, so a typo
   meant the check never ran.
-- **A consumed variable is produced by a step that supports its consumer** (`JP014`): v3
+- **A consumed variable is produced by a step that supports its consumer** (`V10E`): v3
   only checked that the producer came earlier, so a consumer on another branch could run
   without its value.
-- **A `Pass` carries exactly the values the step declares** (`JP023`, `JP024`).
-- **Two libraries cannot have the same file name** (`JP021`): each is imported as the
+- **A `Pass` carries exactly the values the step declares** (`E04E`, `E05W`).
+- **Two libraries cannot have the same file name** (`I01E`): each is imported as the
   module named after its file. v3 silently used the first one's functions.
 
 In the other direction, **a warning no longer fails a run**: v3 counted every warning as
 a failure. Only `--strict` counts validation's warnings as errors. A strategy that ignores a value its supporters produce
-for another step, an error in v3, is now a warning (`JP013`).
+for another step, an error in v3, is now a warning (`V13W`).
 
 ### What behaves differently when the steps run
 
@@ -156,7 +156,7 @@ for another step, an error in v3, is now a warning (`JP013`).
   without the values it never produced. A check meant to be optional should pass with
   what it found ([ADR-0021](adr/0021-execution-semantics.md)).
 - **A step that raises fails its element, and the run goes on**, so one run reports every
-  broken step, each with its traceback (`JP022`). A step that calls `sys.exit()` fails
+  broken step, each with its traceback (`E02E`). A step that calls `sys.exit()` fails
   the same way, rather than ending the run.
 - **A skipped justification is not a failure**: its verdict is `skip`, and the command
   exits 0 unless the run is `--strict`.

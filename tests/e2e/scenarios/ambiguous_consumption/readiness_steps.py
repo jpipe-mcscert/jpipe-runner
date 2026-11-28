@@ -1,7 +1,7 @@
 """The strategy `assemble` adds, consuming `coverage` without saying which.
 
 Both sub-arguments below it produce `coverage`, so the name designates two values here,
-and the runner does not guess (JP025). `shared_names` is the same library, fixed with
+and the runner does not guess (V11E). `shared_names` is the same library, fixed with
 `Produced(variable, by=id)`.
 """
 

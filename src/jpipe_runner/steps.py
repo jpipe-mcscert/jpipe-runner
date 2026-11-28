@@ -17,7 +17,8 @@ function unchanged, so a step stays a plain function that a test can call. A
 ``StepRegistry`` collects the steps of a library's modules when a run needs them, so there
 is no process-wide state for two runs to share (ADR-0009).
 
-Mistakes visible in the declaration alone are a ``TypeError`` when the module is imported:
+Mistakes visible in the declaration alone are a ``DeclarationError``, a ``TypeError``,
+when the module is imported, which the runner reports as ``I03E``:
 no id, a variable or parameter name that is not a Python identifier, an absolute path, a
 parameter that is neither consumed nor observed, or a consumed variable or observed
 artifact that is not a parameter. Whether the ids designate elements, and the
@@ -38,6 +39,7 @@ from pathlib import Path
 from types import CodeType, ModuleType
 from typing import Any, NamedTuple, TypeVar
 
+from jpipe_runner.diagnostics import DeclarationError
 from jpipe_runner.model import Kind
 from jpipe_runner.observables import File, Observable, checked_shape
 from jpipe_runner.outcomes import Outcome
@@ -74,12 +76,12 @@ class Produced:
 
     def __post_init__(self) -> None:
         if not _is_name(self.variable):
-            raise TypeError(
+            raise DeclarationError(
                 f"Produced() takes a variable name that is a Python identifier, not "
                 f"{self.variable!r}"
             )
         if not isinstance(self.by, str) or not self.by.strip():
-            raise TypeError(f"Produced(by=...) takes an element id, not {self.by!r}")
+            raise DeclarationError(f"Produced(by=...) takes an element id, not {self.by!r}")
 
 
 @dataclass(frozen=True)
@@ -335,14 +337,16 @@ def _declare(
 ) -> Callable[[StepFunction], StepFunction]:
     decorator = kind.decorator
     if len(ids) == 1 and callable(ids[0]):
-        raise TypeError(
+        raise DeclarationError(
             f'{decorator} takes the ids of the elements it implements: {decorator}("id")'
         )
     if not ids:
-        raise TypeError(f'{decorator}() needs the id of at least one element: {decorator}("id")')
+        raise DeclarationError(
+            f'{decorator}() needs the id of at least one element: {decorator}("id")'
+        )
     for element_id in ids:
         if not isinstance(element_id, str) or not element_id.strip():
-            raise TypeError(
+            raise DeclarationError(
                 f"{decorator}() takes element ids as non-empty strings, not {element_id!r}"
             )
     _no_repeats(decorator, "id", ids)
@@ -351,9 +355,9 @@ def _declare(
 
     def declare(function: StepFunction) -> StepFunction:
         if not inspect.isfunction(function):
-            raise TypeError(f"{decorator} declares a function, not {function!r}")
+            raise DeclarationError(f"{decorator} declares a function, not {function!r}")
         if (existing := step_of(function)) is not None:
-            raise TypeError(
+            raise DeclarationError(
                 f"{function.__qualname__} is already declared as {existing.kind} "
                 f"{existing.ids}: one function is one step"
             )
@@ -378,13 +382,13 @@ def _artifacts(kind: Kind, observes: Mapping[str, str | Observable]) -> tuple[Ar
     decorator = kind.decorator
     example = "observes={'changelog': 'CHANGELOG.md'}"
     if not isinstance(observes, Mapping):
-        raise TypeError(
+        raise DeclarationError(
             f"{decorator}(observes=...) maps each parameter to what it receives: {example}"
         )
     artifacts = []
     for name, observed in observes.items():
         if not _is_name(name):
-            raise TypeError(
+            raise DeclarationError(
                 f"{decorator}(observes=...) takes parameter names that are Python "
                 f"identifiers, not {name!r}"
             )
@@ -393,7 +397,7 @@ def _artifacts(kind: Kind, observes: Mapping[str, str | Observable]) -> tuple[Ar
         try:
             hash(observable)
         except TypeError:
-            raise TypeError(
+            raise DeclarationError(
                 f"{decorator}(observes=...) takes observables that can be hashed, as a "
                 f"frozen dataclass is, not {observable!r}"
             ) from None
@@ -407,7 +411,7 @@ def _check_shape(decorator: str, observable: Observable) -> None:
     try:
         checked_shape(observable)
     except ValueError as error:
-        raise TypeError(f"{decorator}(observes=...) {error}") from None
+        raise DeclarationError(f"{decorator}(observes=...) {error}") from None
 
 
 def _declared_in(function: Callable[..., Any]) -> Path:
@@ -475,13 +479,13 @@ def _is_name(name: object) -> bool:
 
 def _variables(decorator: str, argument: str, names: Iterable[str]) -> tuple[str, ...]:
     if isinstance(names, str):
-        raise TypeError(
+        raise DeclarationError(
             f"{decorator}({argument}=...) takes a list of names: {argument}=[{names!r}]"
         )
     variables = tuple(names)
     for name in variables:
         if not _is_name(name):
-            raise TypeError(
+            raise DeclarationError(
                 f"{decorator}({argument}=...) takes variable names that are Python "
                 f"identifiers, not {name!r}"
             )
@@ -496,7 +500,7 @@ def _inputs(decorator: str, consumes: Consumes) -> tuple[Input, ...]:
     inputs = []
     for parameter, source in consumes.items():
         if not _is_name(parameter):
-            raise TypeError(
+            raise DeclarationError(
                 f"{decorator}(consumes=...) takes parameter names that are Python "
                 f"identifiers, not {parameter!r}"
             )
@@ -505,7 +509,7 @@ def _inputs(decorator: str, consumes: Consumes) -> tuple[Input, ...]:
         elif _is_name(source):
             inputs.append(Input(parameter, source))
         else:
-            raise TypeError(
+            raise DeclarationError(
                 f"{decorator}(consumes=...) maps each parameter to a variable name or a "
                 f"Produced(variable, by=id), not {source!r}"
             )
@@ -514,7 +518,9 @@ def _inputs(decorator: str, consumes: Consumes) -> tuple[Input, ...]:
 
 def _no_repeats(decorator: str, what: str, values: tuple[str, ...]) -> None:
     if repeated := sorted({value for value in values if values.count(value) > 1}):
-        raise TypeError(f"{decorator}() is given the {what} {', '.join(map(repr, repeated))} twice")
+        raise DeclarationError(
+            f"{decorator}() is given the {what} {', '.join(map(repr, repeated))} twice"
+        )
 
 
 def _check_signature(
@@ -547,7 +553,7 @@ def _check_signature(
     if unfed := sorted(required - set(passed)):
         problems.append(f"its parameters {unfed} are not {verb[:-1]}d, so nothing would pass them")
     if problems:
-        raise TypeError(
+        raise DeclarationError(
             f"{decorator} {function.__qualname__}: {'; and '.join(problems)}. A step's "
             f"parameters are what it {verb}, as declared by {declaration}."
         )

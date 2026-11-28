@@ -29,15 +29,15 @@ from jpipe_runner.engine import ElementResult, RunResult, Status
 from jpipe_runner.observables import HIDDEN, Observation, Obstacle
 from jpipe_runner.records import Decoded, Uncopied
 from jpipe_runner.report import RunReport, Selection
-from jpipe_runner.rules import RULES
 
 _LOG = logging.getLogger(__name__)
 
 Document = Mapping[str, Any]
 
-_VALIDATION = frozenset(rule.code for rule in RULES)
-"""The codes of validation's diagnostics: validation runs again in every run, so those of
-an element reused are its own, not the baseline's."""
+_EXECUTION = "E"
+"""The phase of the diagnostics an element reused keeps from the baseline: those of its
+step's run (ADR-0040). Loading and validation run again in every run, so what they report
+is this run's, not the baseline's."""
 
 _DECLARATIONS = ("bound_to", "bound_by", "observes", "sources", "consumes", "inputs", "produces")
 """What an element's step declares, as the report writes it: if any of it differs from the
@@ -132,7 +132,12 @@ def _supporters(now: Document) -> dict[str, list[str]]:
 
 
 def _unusable(baseline: Document, now: Document) -> str | None:
-    """Why ``baseline`` cannot stand for the run of ``now`` at all, if it cannot."""
+    """Why ``baseline`` cannot stand for the run of ``now`` at all, if it cannot. A report
+    of an earlier major version gives its diagnostics the codes of an earlier scheme, which
+    a run does not replay (ADR-0040)."""
+    version = baseline["schema_version"]
+    if version.partition(".")[0] != json_report.SCHEMA_VERSION.partition(".")[0]:
+        return f"the baseline is a report of version {version}"
     if baseline["verdict"] in ("invalid", "valid"):
         return "the baseline ran no step"
     if baseline["justification"] != now["justification"]:
@@ -218,7 +223,7 @@ def _decoded(
         diagnostics=tuple(
             _diagnostic(each)
             for each in diagnostics
-            if each["element"] == element.id and each["code"] not in _VALIDATION
+            if each["element"] == element.id and each["code"].startswith(_EXECUTION)
         ),
         reused=True,
     )
