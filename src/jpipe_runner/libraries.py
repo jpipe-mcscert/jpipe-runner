@@ -86,13 +86,15 @@ def imported(
     finder = _TheirNames({name: file for file, name in names.items() if name != file.stem})
     saved_path, saved_modules = list(sys.path), set(sys.modules)
     sys.path[:0] = [str(entry) for entry in entries]
-    sys.meta_path.insert(0, finder)
     try:
+        # Checked before the finder is in place, which would find the names it is given.
         if problems := list(_unusable_names(names)):
             raise StepLibraryLoadError(problems)
+        sys.meta_path.insert(0, finder)
         yield _import_all(names)
     finally:
-        sys.meta_path.remove(finder)
+        if finder in sys.meta_path:
+            sys.meta_path.remove(finder)
         sys.path[:] = saved_path
         _forget(set(sys.modules) - saved_modules, set(names.values()), entries)
 
@@ -134,18 +136,25 @@ def module_names(files: Iterable[Path]) -> dict[Path, str]:
 
 def _told_apart(file: Path, same: list[Path]) -> str:
     """``file``'s name, after the fewest of its directories that no other of ``same``
-    ends with."""
-
-    # The directories as given, symbolic links included: the ones the author sees.
-    def ending(path: Path, count: int) -> tuple[str, ...]:
-        return Path(os.path.abspath(path)).parent.parts[-count:]
-
-    deepest = len(Path(os.path.abspath(file)).parent.parts)
-    for count in range(1, deepest + 1):
-        mine = ending(file, count)
-        if all(ending(other, count) != mine for other in same if other != file):
-            return "_".join((*mine, file.stem))
+    ends with. Its directories are counted from the working directory, the run's root, so
+    that a step library has the same name on every machine; one with no directory there,
+    or with none that tells it apart, keeps its file's name."""
+    mine = _directories(file)
+    for count in range(1, len(mine) + 1):
+        ending = mine[-count:]
+        if all(_directories(other)[-count:] != ending for other in same if other != file):
+            return "_".join((*ending, file.stem))
     return file.stem
+
+
+def _directories(file: Path) -> tuple[str, ...]:
+    """The directories of ``file`` from the working directory, as given, symbolic links
+    included: the ones the author sees. A file outside it counts them from the root."""
+    absolute = Path(os.path.abspath(file)).parent
+    root = Path.cwd()
+    if absolute.is_relative_to(root):
+        return absolute.relative_to(root).parts
+    return absolute.parts[1:]
 
 
 def _unusable_names(names: dict[Path, str]) -> Iterator[Diagnostic]:

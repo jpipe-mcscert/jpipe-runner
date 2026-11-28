@@ -115,7 +115,12 @@ that may mean it designates several elements, and its step binds none, `V02E` wh
 several steps claim it, and `V03E` when a step whose ids designate several elements
 does.
 
-**Fix:** write its step, `@evidence("id")` or `@strategy("id")`.
+A step whose id is a typo of the element's designates nothing, and is left out of the
+model ([ADR-0041](adr/0041-a-step-library-may-implement-more-than-the-model.md)): the
+fix then names that id.
+
+**Fix:** write its step, `@evidence("id")` or `@strategy("id")`, or correct the id of
+the step that was meant for it.
 
 ### V05E `IncompatibleKind`
 

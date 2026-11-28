@@ -50,7 +50,8 @@ caught anyway, where it does harm.
   'release': left out`.
 - **A typo is still found.** An evidence or a strategy is where an argument is checked,
   and one without a step is an error (`V04E`): the element whose id was mistyped is
-  reported, by its id, which is what its author has to look up anyway. Only a step for a
+  reported, by its id, and when a step's id left out of the model looks like a typo of
+  the element's, close to one of its ids, the fix names it. Only a step for a
   conclusion or a sub-conclusion, whose step is optional, can be mistyped unnoticed: the
   element then takes its status from what supports it, as it would with no step at all.
 - **The `by` of a consumption stays an error**, `V08E` `UnknownSource`, and one that

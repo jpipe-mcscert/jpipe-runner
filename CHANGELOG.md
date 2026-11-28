@@ -7,14 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.6.0] - 2026-11-28
+
 ### Changed
-- **Step libraries with the same file name run together**, instead of being refused
-  (`I01E`, was `JP021`). Each is named after its file and the end of its directory that
-  tells them apart: `tested/steps.py` and `documented/steps.py` are the modules
-  `tested_steps` and `documented_steps`, and their steps are named so in reports. A step
-  library whose file name is unique keeps its name. One that imports another by the name
-  they share, `import steps`, now fails to import (`I02E`): import it by its module's name
-  (#205, [ADR-0043](docs/adr/0043-step-libraries-of-one-file-name-are-named-after-their-directories.md)).
 - **Every diagnostic code is renumbered.** A code now says the phase that reports it and
   its severity, `PnnS`: `L` loading the model, `I` importing the step libraries, `V`
   validation, `R` running a step, then a number within the phase, then `E` for an error
@@ -27,7 +22,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the new format. Nothing else in them changed. `impact` and `status` still read reports of
   1.x and 2.x. An `--incremental` run given a report of 2.x or earlier as its baseline
   runs every element again, once, rather than replay the former codes
-  ([`report-schema.md`](docs/report-schema.md#versioning)).
+  ([`report-schema.md`](docs/report-schema.md#versioning)). A program that checks the
+  report's major version must learn 3: the GitHub Action (jpipe-mcscert/jpipe-ci-actions#34)
+  and the VS Code extension (jpipe-mcscert/jpipe-vscode#148) read 2.x at most until their
+  next releases.
 - **A template chain that names an element the model does not have is reported when the
   model is loaded**, as `L05W`, still as a warning, still with validation's diagnostics,
   and still counted as an error by a strict run.
@@ -35,9 +33,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   refusing it (`JP015`). A step library may implement more than the model it runs against,
   on purpose: the steps the model does not use are no longer an error, and `-v` logs each
   such id. A typo in the id of an evidence or a strategy is still an error, reported on the
-  element left without a step (`V04E`); a typo in the id of a conclusion's or a
+  element left without a step (`V04E`), whose fix names the id that looks like a typo of
+  the element's; a typo in the id of a conclusion's or a
   sub-conclusion's step, which is optional, is only seen with `-v`
   ([ADR-0041](docs/adr/0041-a-step-library-may-implement-more-than-the-model.md)).
+- **Step libraries with the same file name run together**, instead of being refused
+  (`I01E`, was `JP021`). Each is named after its file and the end of its directory, from
+  the working directory, that tells them apart: `tested/steps.py` and `documented/steps.py` are the modules
+  `tested_steps` and `documented_steps`, and their steps are named so in reports. A step
+  library whose file name is unique keeps its name. One that imports another by the name
+  they share, `import steps`, now fails to import (`I02E`): import it by its module's name
+  (#205, [ADR-0043](docs/adr/0043-step-libraries-of-one-file-name-are-named-after-their-directories.md)).
 
 ### Added
 - **A `by` names a source in each model the step serves**:
@@ -65,8 +71,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - **An id that designates several elements is reported once** (`V01E`, was `JP006`). The
   elements it may have meant were also reported as having no step (`JP005`), with a fix
-  that asked for a step they already had; like a conflict, they are now left to the
-  error that explains them.
+  that asked for a step they already had. When its step binds none of them, they are now
+  left to the error that explains them, as the elements of a conflict are.
 - **An import error raised inside a `File(...)` or a `Produced(...)` points at the
   library's line.** It said `<string>`, the code Python generates for a dataclass,
   instead.
@@ -933,7 +939,8 @@ _Contributors: Jason Lyu, Sébastien Mosser, Nicolas Lacroix._
 
 _Contributors: Jason Lyu._
 
-[Unreleased]: https://github.com/jpipe-mcscert/jpipe-runner/compare/v4.5.0...HEAD
+[Unreleased]: https://github.com/jpipe-mcscert/jpipe-runner/compare/v4.6.0...HEAD
+[4.6.0]: https://github.com/jpipe-mcscert/jpipe-runner/compare/v4.5.0...v4.6.0
 [4.5.0]: https://github.com/jpipe-mcscert/jpipe-runner/compare/v4.4.0...v4.5.0
 [4.4.0]: https://github.com/jpipe-mcscert/jpipe-runner/compare/v4.3.0...v4.4.0
 [4.3.0]: https://github.com/jpipe-mcscert/jpipe-runner/compare/v4.2.0...v4.3.0
