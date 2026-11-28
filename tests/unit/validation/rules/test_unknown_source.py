@@ -1,4 +1,4 @@
-"""V01E `UnknownSource`: reports what the dataflow table found under its code (ADR-0031).
+"""V08E `UnknownSource`: reports what the dataflow table found under its code (ADR-0031).
 
 Resolution itself is tested in tests/unit/test_binding.py, and the dataflow in
 tests/unit/test_dataflow.py.
@@ -39,9 +39,9 @@ def consuming(by: str) -> Step:
 @pytest.mark.parametrize(
     ("steps", "expected"),
     [
-        pytest.param([consuming("m:x")], [("V01E", Severity.ERROR, "m:s")], id="a typo"),
+        pytest.param([consuming("m:x")], [("V08E", Severity.ERROR, "m:s")], id="a typo"),
         pytest.param([consuming("b:e")], [], id="a unique tail"),
-        pytest.param([consuming("e")], [], id="a shared tail: V16E"),
+        pytest.param([consuming("e")], [], id="a shared tail: V09E"),
         pytest.param([step(EVIDENCE, "m:x")], [], id="a step's own id: left out"),
     ],
 )

@@ -75,14 +75,14 @@ code alone, where the problem was found and whether it stopped the run.
   severity the code is declared with. A strict run reports a warning as an error: the
   diagnostic's `severity` says `error`, and its code keeps its `W`, so that one problem
   always has one code. If a code's severity is ever changed, the number stays, and the
-  letter follows: `V12W` would become `V12E`. No code reports `info`; a letter for it is
+  letter follows: `V14W` would become `V14E`. No code reports `info`; a letter for it is
   left to the decision that introduces one.
 
-The five codes that covered two problems are split, and each new code takes the next free
-number of its phase: a template is `L06E`, a step whose ids designate several elements
-`V15E`, a `by` that designates several elements `V16E`, a broken observable `R06E`, and a
+The five codes that covered two problems are split, and each new code is numbered where
+its phase checks it: a template is `L06E`, a step whose ids designate several elements
+`V03E`, a `by` that designates several elements `V09E`, a broken observable `R06E`, and a
 declaration the authoring API refuses `I03E`. `JP015` had the same two cases for an id
-that designates no element: only its `by` stays a problem, as `V01E`
+that designates no element: only its `by` stays a problem, as `V08E`
 ([ADR-0041](0041-a-step-library-may-implement-more-than-the-model.md)).
 The decorators and observables raise a `DeclarationError` for it, a `TypeError`, so that
 code that catches `TypeError` still does. The template chain's warning becomes `L05W`:

@@ -1,4 +1,4 @@
-"""V02E `AmbiguousBinding`: reports what the binding table found under its code (ADR-0007).
+"""V01E `AmbiguousBinding`: reports what the binding table found under its code (ADR-0007).
 
 Resolution itself is tested in tests/unit/test_binding.py.
 """
@@ -30,7 +30,7 @@ MODEL = model(
 @pytest.mark.parametrize(
     ("steps", "expected"),
     [
-        pytest.param([step(EVIDENCE, "e")], [("V02E", Severity.ERROR, None)], id="a shared tail"),
+        pytest.param([step(EVIDENCE, "e")], [("V01E", Severity.ERROR, None)], id="a shared tail"),
         pytest.param([step(EVIDENCE, "a:e")], [], id="a unique tail"),
         pytest.param([step(EVIDENCE, "m:x")], [], id="no element: left out"),
     ],

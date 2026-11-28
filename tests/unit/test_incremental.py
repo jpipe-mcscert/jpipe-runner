@@ -330,7 +330,7 @@ def test_a_failed_element_runs_again_and_a_reused_one_brings_its_warnings(
         raise RuntimeError(f"cannot read {log.name}")
 
     @strategy("s", consumes=["text", "path"])
-    def ignores(text: str, path: Path) -> Outcome:  # never reads them: V14W, a warning
+    def ignores(text: str, path: Path) -> Outcome:  # never reads them: V16W, a warning
         return Pass()
 
     steps = [step_of(f) for f in (undeclared, raises, ignores)]

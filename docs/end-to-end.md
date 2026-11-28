@@ -217,9 +217,9 @@ on its face, but validation reports two errors, each with the element it is abou
 to do:
 
 ```
-V08E error [release:e1]: the evidence steps.the_test_suite_passes produces 'tests_pass', which no step consumes
+V10E error [release:e1]: the evidence steps.the_test_suite_passes produces 'tests_pass', which no step consumes
   fix: Produce what the evidence observed, and consume it in its strategy.
-V09E error [release:s]: steps.all_release_gates_pass consumes 'tests_passed', which no step produces
+V11E error [release:s]: steps.all_release_gates_pass consumes 'tests_passed', which no step produces
   fix: Produce 'tests_passed' in a step that supports this one.
 ```
 
@@ -482,7 +482,7 @@ v3 ran without the check; v4 says so:
 ```
 V04E error [release:e1]: the evidence 'The test suite passes' has no step, so nothing checks it
   fix: Write its step: @evidence("release:e1").
-V09E error [release:s]: steps.all_release_gates_pass consumes 'tests_pass', which no step produces
+V11E error [release:s]: steps.all_release_gates_pass consumes 'tests_pass', which no step produces
   fix: Produce 'tests_pass' in a step that supports this one.
 ```
 

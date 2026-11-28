@@ -40,7 +40,7 @@ def declared_severity(code: str) -> Severity:
     """The severity ``code`` is declared with, as its last letter says. Raises
     ``ValueError`` if ``code`` is not a code."""
     if (found := CODE.fullmatch(code)) is None:
-        raise ValueError(f"{code!r} is not a diagnostic code, such as 'V01E'")
+        raise ValueError(f"{code!r} is not a diagnostic code, such as 'V08E'")
     return _DECLARED[found["severity"]]
 
 

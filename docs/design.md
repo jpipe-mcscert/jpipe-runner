@@ -497,9 +497,9 @@ reports warnings as errors. No rule can be disabled. What the model alone shows 
 unrunnable (`L01E` to `L04E`, `L06E`) is not a rule: the loader refuses it first.
 
 **Every rule is in one module, `rules`, and the reference is generated from it.** Each
-rule is a subclass of `Rule`. The rules about binding (`V02E`, `V03E`, `V15E`) report
+rule is a subclass of `Rule`. The rules about binding (`V01E`, `V02E`, `V03E`) report
 what the `BindingTable` found, under their own code, and those about the ids given as `by`
-(`V01E`, `V16E`) what the `DataflowTable` found. The rules about data read the
+(`V08E`, `V09E`) what the `DataflowTable` found. The rules about data read the
 `DataflowTable`. A step's
 kind is compared with its element's: a difference is a warning (`V06W`) when one of the
 step's ids designates an `Origin` of the element, the element as it was in a model it was
@@ -524,7 +524,7 @@ directory, or a parameter list that is not exactly the consumed variables, or fo
 evidence the observed artifacts (a parameter with a default, or `**kwargs`, is allowed).
 Whether the function reads each of them is read from its bytecode, under its wrappers: the
 `Step` lists the parameters it never loads, and those it takes only through `**kwargs`,
-which `UnreadInput` reports as warnings (`V14W`).
+which `UnreadInput` reports as warnings (`V16W`).
 
 **A consumed variable resolves among the consumer's supporters**
 ([ADR-0031](adr/0031-variables-resolve-among-supporters.md)). A step receives a value only
@@ -535,12 +535,12 @@ and support the consumer, narrowed, when the step consumes a `Produced(variable,
 to the step of the element `by` designates if it produces the variable, and otherwise to
 those below that element. Each input is a `Consumption`, with
 every producer of its variable, those reachable from `by`, and the candidates. Exactly one
-candidate is its producer. None is `V09E`, when nothing produces the variable, or `V10E`;
-several is `V11E`, which a `by` resolves. Two steps may therefore produce one variable, as
+candidate is its producer. None is `V11E`, when nothing produces the variable, or `V12E`;
+several is `V13E`, which a `by` resolves. Two steps may therefore produce one variable, as
 libraries written apart for separate models do, and each consumer receives its own. A
 nearer candidate never wins over a farther one. A producer's value is consumed when an
 input draws on it (`users`): its candidates, or, when none supports the consumer, the
-producers it names, so that `V12W` and `V08E` do not repeat a `V10E`.
+producers it names, so that `V14W` and `V10E` do not repeat a `V12E`.
 
 **A step is bound to an element through the ids it names.** An id designates an element
 if it is the element's id or one of its aliases, then if it is that prefixed with the
@@ -549,8 +549,8 @@ An exact match always wins, and a tail of two elements' ids is ambiguous rather 
 resolved to either. This is the rule the jPipe compiler uses to shorten the ids it writes
 into a step library, so whatever it writes resolves. A `BindingTable` binds a registry's
 steps to a model's elements one to one, and reports, without stopping, every id that
-designates several elements (`V02E`), every element claimed by several steps (`V03E`), and
-every step whose ids designate several elements (`V15E`). An id that designates no
+designates several elements (`V01E`), every element claimed by several steps (`V02E`), and
+every step whose ids designate several elements (`V03E`). An id that designates no
 element leaves its step out of the run, since a step library may implement more than one
 model. The elements of a
 conflict are left unbound, and listed as `contested`, so that validation does not report
@@ -654,7 +654,7 @@ read from the run's `ValueStore` as the producer its input resolved to produced 
 artifacts it observes, observed just before the call. Each `ElementResult` of a bound
 element records what its step's parameters receive, as `Received`. Validation makes an
 unset input impossible: a consumed variable resolves to one producer among the consumer's
-supporters (`V09E`, `V10E`, `V11E`), and a `Pass` stores every value its step declares
+supporters (`V11E`, `V12E`, `V13E`), and a `Pass` stores every value its step declares
 or fails (`R04E`). The engine raises a `RuntimeError` rather than pass `UNSET`.
 
 **What a step does wrong fails its element, and the run goes on.** An unreachable artifact

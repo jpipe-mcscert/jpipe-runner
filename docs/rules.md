@@ -31,41 +31,24 @@ No rule can be disabled.
 
 | Code | Rule | Severity | Reports |
 |---|---|---|---|
-| [V01E](#v01e-unknownsource) | `UnknownSource` | error | A step's `by` designates no element of the model. |
-| [V02E](#v02e-ambiguousbinding) | `AmbiguousBinding` | error | A step's id designates several elements. |
-| [V03E](#v03e-conflictingbinding) | `ConflictingBinding` | error | An element is bound by several steps. |
+| [V01E](#v01e-ambiguousbinding) | `AmbiguousBinding` | error | A step's id designates several elements. |
+| [V02E](#v02e-conflictingbinding) | `ConflictingBinding` | error | An element is bound by several steps. |
+| [V03E](#v03e-divergentstepids) | `DivergentStepIds` | error | A step's ids designate several elements. |
 | [V04E](#v04e-unboundelement) | `UnboundElement` | error | An evidence or a strategy has no step. |
 | [V05E](#v05e-incompatiblekind) | `IncompatibleKind` | error | A step's kind differs from its element's, and composition does not explain it. |
 | [V06W](#v06w-refinedelement) | `RefinedElement` | warning | A step keeps the kind its element had before composition changed it. |
 | [V07E](#v07e-evidenceobservesnothing) | `EvidenceObservesNothing` | error | An evidence observes no artifact. |
-| [V08E](#v08e-evidenceproducesnothing) | `EvidenceProducesNothing` | error | An evidence produces no value that another step consumes. |
-| [V09E](#v09e-missingproducer) | `MissingProducer` | error | A step consumes a variable that no step produces. |
-| [V10E](#v10e-consumedbeforeproduced) | `ConsumedBeforeProduced` | error | A step consumes a variable that no step supporting it produces. |
-| [V11E](#v11e-ambiguousconsumption) | `AmbiguousConsumption` | error | Several steps that support a step produce a variable it consumes. |
-| [V12W](#v12w-unconsumedoutput) | `UnconsumedOutput` | warning | A step produces a variable that no step consumes. |
-| [V13W](#v13w-strategyignoresupstreamoutput) | `StrategyIgnoresUpstreamOutput` | warning | A strategy ignores a value its supporters produce for another step. |
-| [V14W](#v14w-unreadinput) | `UnreadInput` | warning | A step never reads a value it consumes or an artifact it observes. |
-| [V15E](#v15e-divergentstepids) | `DivergentStepIds` | error | A step's ids designate several elements. |
-| [V16E](#v16e-ambiguoussource) | `AmbiguousSource` | error | A step's `by` designates several elements. |
+| [V08E](#v08e-unknownsource) | `UnknownSource` | error | A step's `by` designates no element of the model. |
+| [V09E](#v09e-ambiguoussource) | `AmbiguousSource` | error | A step's `by` designates several elements. |
+| [V10E](#v10e-evidenceproducesnothing) | `EvidenceProducesNothing` | error | An evidence produces no value that another step consumes. |
+| [V11E](#v11e-missingproducer) | `MissingProducer` | error | A step consumes a variable that no step produces. |
+| [V12E](#v12e-consumedbeforeproduced) | `ConsumedBeforeProduced` | error | A step consumes a variable that no step supporting it produces. |
+| [V13E](#v13e-ambiguousconsumption) | `AmbiguousConsumption` | error | Several steps that support a step produce a variable it consumes. |
+| [V14W](#v14w-unconsumedoutput) | `UnconsumedOutput` | warning | A step produces a variable that no step consumes. |
+| [V15W](#v15w-strategyignoresupstreamoutput) | `StrategyIgnoresUpstreamOutput` | warning | A strategy ignores a value its supporters produce for another step. |
+| [V16W](#v16w-unreadinput) | `UnreadInput` | warning | A step never reads a value it consumes or an artifact it observes. |
 
-### V01E `UnknownSource`
-
-Severity: **error**.
-
-The id a step gives as `by`, in `Produced(variable, by=id)`, designates no element of
-the model.
-
-`by` names the part of the argument a consumed value comes from: its producer, or an
-element the producer supports ([ADR-0031](adr/0031-variables-resolve-among-supporters.md)).
-It designates an element as a step's own ids do
-([ADR-0007](adr/0007-binding-resolution.md)). A step's own id may be meant for another
-model, but a `by` belongs to a step that is bound, and runs in this one: without the
-element it names, nothing says which value the step receives.
-
-**Fix:** name an element of the model in `by`, by the id the compiler exports, or a
-unique tail of it.
-
-### V02E `AmbiguousBinding`
+### V01E `AmbiguousBinding`
 
 Severity: **error**.
 
@@ -83,7 +66,7 @@ a step library may implement more than one model, and the step is left out of th
 **Fix:** use a longer id, which designates one element, such as the id the compiler
 exports.
 
-### V03E `ConflictingBinding`
+### V02E `ConflictingBinding`
 
 Severity: **error**.
 
@@ -92,13 +75,29 @@ An element is bound by several steps.
 Binding is one to one: an element is implemented by at most one function. Two
 functions for one claim would give it two verdicts, and the runner never picks one.
 The element is left unbound, and so are the steps that claim it. A step whose ids
-designate several elements is the opposite mistake, reported by `V15E`.
+designate several elements is the opposite mistake, reported by `V03E`.
 
 After `refine`, the hook and the refinement's conclusion are one element, which
 answers to both ids: binding both, in two steps, is a conflict, not a cross-check.
 
 **Fix:** keep one function per element: remove the element's id from the others. When
 two elements are checked the same way, share the code in a helper, not the step.
+
+### V03E `DivergentStepIds`
+
+Severity: **error**.
+
+A step's ids designate several elements, so it binds none of them.
+
+A step may give several ids, such as an element's id and one of its aliases, but they
+must all designate the same element: a function implements exactly one element. One
+function for two claims would produce its variables twice, and give the same verdict
+to two claims the argument keeps apart. The step is left unbound, and so are the
+elements it designates. Several steps that claim one element is the opposite mistake,
+reported by `V02E`.
+
+**Fix:** write one function per element. When two elements are checked the same way,
+share the code in a helper, not the step.
 
 ### V04E `UnboundElement`
 
@@ -110,9 +109,9 @@ Evidence and strategies are where an argument is checked: an evidence's step obs
 the world, a strategy's judges what its supporters found. Without a step, the claim
 they stand for would be accepted unchecked. Conclusions and sub-conclusions are
 optional: an unbound one takes its status from what supports it. An element left
-unbound by a binding problem is reported by that problem instead: `V02E` when an id
-that may mean it designates several elements, `V03E` when several steps claim it, and
-`V15E` when a step whose ids designate several elements does.
+unbound by a binding problem is reported by that problem instead: `V01E` when an id
+that may mean it designates several elements, `V02E` when several steps claim it, and
+`V03E` when a step whose ids designate several elements does.
 
 **Fix:** write its step, `@evidence("id")` or `@strategy("id")`.
 
@@ -180,7 +179,39 @@ that they exist, record them, and archive them with the report
 **Fix:** declare what the evidence observes, and take it as a parameter:
 `@evidence("id", observes={"changelog": "CHANGELOG.md"})`.
 
-### V08E `EvidenceProducesNothing`
+### V08E `UnknownSource`
+
+Severity: **error**.
+
+The id a step gives as `by`, in `Produced(variable, by=id)`, designates no element of
+the model.
+
+`by` names the part of the argument a consumed value comes from: its producer, or an
+element the producer supports ([ADR-0031](adr/0031-variables-resolve-among-supporters.md)).
+It designates an element as a step's own ids do
+([ADR-0007](adr/0007-binding-resolution.md)). A step's own id may be meant for another
+model, but a `by` belongs to a step that is bound, and runs in this one: without the
+element it names, nothing says which value the step receives.
+
+**Fix:** name an element of the model in `by`, by the id the compiler exports, or a
+unique tail of it.
+
+### V09E `AmbiguousSource`
+
+Severity: **error**.
+
+The id a step gives as `by`, in `Produced(variable, by=id)`, is a tail of the ids of
+several elements, so it designates none of them.
+
+As for a step's own ids (`V01E`), an exact match always wins, and a tail that ends the
+ids of two elements is not resolved to either: the runner never guesses which part of
+the argument a value comes from. A tail unique today can become ambiguous when the
+model grows, or is composed with another.
+
+**Fix:** use a longer id in `by`, which designates one element, such as the id the
+compiler exports.
+
+### V10E `EvidenceProducesNothing`
 
 Severity: **error**.
 
@@ -194,7 +225,7 @@ what it is not given. Placeholder steps (`return Pass()`) are the usual cause.
 **Fix:** produce what the evidence observed (a count, a measure, a version), and
 consume it in the strategy that judges it.
 
-### V09E `MissingProducer`
+### V11E `MissingProducer`
 
 Severity: **error**.
 
@@ -207,7 +238,7 @@ element never runs, so what it declares does not count.
 **Fix:** produce the variable in a step that supports the consumer, or remove it from
 `consumes` and from the function's parameters.
 
-### V10E `ConsumedBeforeProduced`
+### V12E `ConsumedBeforeProduced`
 
 Severity: **error**.
 
@@ -226,7 +257,7 @@ element named by `by`, when the step names one with `Produced(variable, by=id)`.
 consumer above the producer in the argument. With `by`, name an element at or above
 the producer, among the consumer's supporters.
 
-### V11E `AmbiguousConsumption`
+### V13E `AmbiguousConsumption`
 
 Severity: **error**.
 
@@ -244,7 +275,7 @@ one it means, nor picks the nearer.
 or an element it supports, such as the conclusion of its sub-argument. To take both
 values, map two parameters to the same variable, each with its own `by`.
 
-### V12W `UnconsumedOutput`
+### V14W `UnconsumedOutput`
 
 Severity: **warning**.
 
@@ -252,11 +283,11 @@ A step produces a variable that no step consumes.
 
 A value nothing reads is either computed for nothing, or meant for a step that forgot
 to consume it. An evidence that produces nothing anyone consumes is reported by
-`V08E` instead.
+`V10E` instead.
 
 **Fix:** consume the variable where it is needed, or stop producing it.
 
-### V13W `StrategyIgnoresUpstreamOutput`
+### V15W `StrategyIgnoresUpstreamOutput`
 
 Severity: **warning**.
 
@@ -265,13 +296,13 @@ another step.
 
 A strategy is the reasoning that turns what its supporters found into a claim. A value
 produced right below it and read only further up skips that reasoning: the strategy
-judges without looking at it. A value nobody consumes is reported by `V12W` or
-`V08E` instead. A value counts as read further up when a step above draws on that
+judges without looking at it. A value nobody consumes is reported by `V14W` or
+`V10E` instead. A value counts as read further up when a step above draws on that
 supporter's value, not merely on a variable of the same name.
 
 **Fix:** consume the variable in the strategy, or produce it where it is used.
 
-### V14W `UnreadInput`
+### V16W `UnreadInput`
 
 Severity: **warning**.
 
@@ -281,7 +312,7 @@ A step's declaration is what the argument claims: a strategy that consumes `cove
 judges from the coverage, and an evidence that observes `CHANGELOG.md` looks at it.
 The signature check makes each such input reach the function as a parameter; this rule
 checks that the function reads it. A step that never does claims a dependency it does
-not have, `StrategyIgnoresUpstreamOutput` (`V13W`) is satisfied by the declaration
+not have, `StrategyIgnoresUpstreamOutput` (`V15W`) is satisfied by the declaration
 alone, and `jpipe-runner impact` reports the step as affected by changes that cannot
 affect it.
 
@@ -294,37 +325,6 @@ through `**kwargs` cannot be checked by name, and is reported too.
 **Fix:** read each input in the step, or remove it from `consumes` or `observes` and
 from the function's parameters. Name as a parameter each input taken through
 `**kwargs`.
-
-### V15E `DivergentStepIds`
-
-Severity: **error**.
-
-A step's ids designate several elements, so it binds none of them.
-
-A step may give several ids, such as an element's id and one of its aliases, but they
-must all designate the same element: a function implements exactly one element. One
-function for two claims would produce its variables twice, and give the same verdict
-to two claims the argument keeps apart. The step is left unbound, and so are the
-elements it designates. Several steps that claim one element is the opposite mistake,
-reported by `V03E`.
-
-**Fix:** write one function per element. When two elements are checked the same way,
-share the code in a helper, not the step.
-
-### V16E `AmbiguousSource`
-
-Severity: **error**.
-
-The id a step gives as `by`, in `Produced(variable, by=id)`, is a tail of the ids of
-several elements, so it designates none of them.
-
-As for a step's own ids (`V02E`), an exact match always wins, and a tail that ends the
-ids of two elements is not resolved to either: the runner never guesses which part of
-the argument a value comes from. A tail unique today can become ambiguous when the
-model grows, or is composed with another.
-
-**Fix:** use a longer id in `by`, which designates one element, such as the id the
-compiler exports.
 
 ## Codes reported outside validation
 
@@ -372,16 +372,16 @@ that covered two problems were split in two.
 | JP003 | L03E |  |
 | JP004 | L04E |  |
 | JP005 | V04E |  |
-| JP006 | V02E, V16E | a `by` that designates several elements is `V16E` |
-| JP007 | V03E, V15E | a step whose ids designate several elements is `V15E` |
+| JP006 | V01E, V09E | a `by` that designates several elements is `V09E` |
+| JP007 | V02E, V03E | a step whose ids designate several elements is `V03E` |
 | JP008 | V06W |  |
-| JP009 | V09E |  |
-| JP010 | none | `DuplicateProducer`, retired in 4.1.0: a consumed variable resolves among its consumer's supporters ([ADR-0031](adr/0031-variables-resolve-among-supporters.md)), and two producers one consumer can see are reported by `V11E`. |
-| JP011 | V12W |  |
-| JP012 | V08E |  |
-| JP013 | V13W |  |
-| JP014 | V10E |  |
-| JP015 | V01E | only a `by` that designates no element: a step's own id that designates none is no longer reported, the step is left out ([ADR-0041](adr/0041-a-step-library-may-implement-more-than-the-model.md)) |
+| JP009 | V11E |  |
+| JP010 | none | `DuplicateProducer`, retired in 4.1.0: a consumed variable resolves among its consumer's supporters ([ADR-0031](adr/0031-variables-resolve-among-supporters.md)), and two producers one consumer can see are reported by `V13E`. |
+| JP011 | V14W |  |
+| JP012 | V10E |  |
+| JP013 | V15W |  |
+| JP014 | V12E |  |
+| JP015 | V08E | only a `by` that designates no element: a step's own id that designates none is no longer reported, the step is left out ([ADR-0041](adr/0041-a-step-library-may-implement-more-than-the-model.md)) |
 | JP016 | V05E |  |
 | JP017 | R03E |  |
 | JP018 | V07E |  |
@@ -391,6 +391,6 @@ that covered two problems were split in two.
 | JP022 | R02E |  |
 | JP023 | R04E |  |
 | JP024 | R05W |  |
-| JP025 | V11E |  |
+| JP025 | V13E |  |
 | JP026 | L05W | reported when the model is loaded |
-| JP027 | V14W |  |
+| JP027 | V16W |  |

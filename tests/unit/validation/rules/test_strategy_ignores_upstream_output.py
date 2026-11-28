@@ -1,4 +1,4 @@
-"""V13W `StrategyIgnoresUpstreamOutput`: a strategy consumes what its supporters produce."""
+"""V15W `StrategyIgnoresUpstreamOutput`: a strategy consumes what its supporters produce."""
 
 import pytest
 
@@ -41,7 +41,7 @@ E2 = step(EVIDENCE, "m:e2", produces=["b"], name="e2")
                 step(STRATEGY, "m:s", consumes=["a"]),
                 step(CONCLUSION, "m:c", consumes=["b"]),
             ],
-            [("V13W", WARNING, "m:s")],
+            [("V15W", WARNING, "m:s")],
             id="read only further up",
         ),
         pytest.param(
@@ -52,7 +52,7 @@ E2 = step(EVIDENCE, "m:e2", produces=["b"], name="e2")
         pytest.param(
             [E1, E2, step(STRATEGY, "m:s", consumes=["a"])],
             [],
-            id="read by nobody: V12W or V08E",
+            id="read by nobody: V14W or V10E",
         ),
         pytest.param(
             [E1, E2, step(CONCLUSION, "m:c", consumes=["a", "b"])],
@@ -67,7 +67,7 @@ E2 = step(EVIDENCE, "m:e2", produces=["b"], name="e2")
                 step(STRATEGY, "m:s", consumes=["a", "b"]),
                 step(CONCLUSION, "m:c", consumes=["d"]),
             ],
-            [("V13W", WARNING, "m:s")],
+            [("V15W", WARNING, "m:s")],
             id="a bound sub-conclusion's output",
         ),
         pytest.param(
@@ -77,7 +77,7 @@ E2 = step(EVIDENCE, "m:e2", produces=["b"], name="e2")
                 step(STRATEGY, "m:s", consumes={"x": Produced("x", by="m:e1")}),
                 step(CONCLUSION, "m:c", consumes={"x": Produced("x", by="m:e2")}),
             ],
-            [("V13W", WARNING, "m:s")],
+            [("V15W", WARNING, "m:s")],
             id="one value of a shared name read only further up",
         ),
         pytest.param(

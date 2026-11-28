@@ -122,7 +122,7 @@ def test_a_run_stopped_by_validation_lists_the_elements_with_their_bindings(root
 
     assert report.verdict is Verdict.INVALID
     assert not report.ran
-    assert [d.code for d in report.diagnostics] == ["V04E", "V08E", "V08E"]
+    assert [d.code for d in report.diagnostics] == ["V04E", "V10E", "V10E"]
     assert [(e.id, e.status, e.step) for e in report.elements] == [
         ("e1", None, f"{MODULE}.first"),
         ("e2", None, f"{MODULE}.second"),

@@ -539,8 +539,8 @@ class _Run:
         return replace(result, reached=observed.sources)  # NOSONAR
 
     def _consumed(self, consumed: Consumption) -> Any:
-        # Validation guarantees one producer among the consumer's supporters (V09E, V10E,
-        # V11E), and an element runs only once its supporters passed, which stored what
+        # Validation guarantees one producer among the consumer's supporters (V11E, V12E,
+        # V13E), and an element runs only once its supporters passed, which stored what
         # they declare (R04E).
         producer, name = consumed.producer, consumed.input.variable
         value = UNSET if producer is None else self._values.get(name, producer.element.id)

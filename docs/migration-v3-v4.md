@@ -132,15 +132,15 @@ their fixes.
 
 - **Every evidence observes something** (`V07E`): declare the files it reads with
   `observes`. A placeholder that returns `Pass()` is fake evidence.
-- **Every evidence produces a value another step consumes** (`V08E`), so that the
+- **Every evidence produces a value another step consumes** (`V10E`), so that the
   strategy above it judges the facts, not only a verdict.
-- **Binding is one to one** (`V15E`): v3 let one function's ids bind several elements.
+- **Binding is one to one** (`V03E`): v3 let one function's ids bind several elements.
   Share the code in a helper, and give each element its own step.
 - **An evidence or a strategy without a step is an error** (`V04E`): v3 ignored an id
   that designates no element, so a typo meant the check never ran. v4 still leaves out a
   step whose ids designate no element, since a library may serve several models, but the
   element it was meant for is reported.
-- **A consumed variable is produced by a step that supports its consumer** (`V10E`): v3
+- **A consumed variable is produced by a step that supports its consumer** (`V12E`): v3
   only checked that the producer came earlier, so a consumer on another branch could run
   without its value.
 - **A `Pass` carries exactly the values the step declares** (`R04E`, `R05W`).
@@ -149,7 +149,7 @@ their fixes.
 
 In the other direction, **a warning no longer fails a run**: v3 counted every warning as
 a failure. Only `--strict` counts validation's warnings as errors. A strategy that ignores a value its supporters produce
-for another step, an error in v3, is now a warning (`V13W`).
+for another step, an error in v3, is now a warning (`V15W`).
 
 ### What behaves differently when the steps run
 

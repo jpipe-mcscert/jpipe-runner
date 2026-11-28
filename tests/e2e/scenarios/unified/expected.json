@@ -30,7 +30,7 @@
       "bound_by": [
         "argued:suite"
       ],
-      "library_sha256": "bf6d174934c6d2cc3feb51c334a218ce563404ab1f42f4360d174a7ef5b212e8",
+      "library_sha256": "9741301cdf98b67b3f3f6541ced7d752a502f2d7a38f7eb919c306810f80d82d",
       "observes": [
         "mock/junit.xml"
       ],
@@ -75,7 +75,7 @@
       "bound_by": [
         "argued:testing"
       ],
-      "library_sha256": "bf6d174934c6d2cc3feb51c334a218ce563404ab1f42f4360d174a7ef5b212e8",
+      "library_sha256": "9741301cdf98b67b3f3f6541ced7d752a502f2d7a38f7eb919c306810f80d82d",
       "observes": [],
       "sources": [],
       "consumes": [
@@ -217,7 +217,7 @@
       "bound_by": [
         "argued:docs"
       ],
-      "library_sha256": "bf6d174934c6d2cc3feb51c334a218ce563404ab1f42f4360d174a7ef5b212e8",
+      "library_sha256": "9741301cdf98b67b3f3f6541ced7d752a502f2d7a38f7eb919c306810f80d82d",
       "observes": [],
       "sources": [],
       "consumes": [],
@@ -325,7 +325,7 @@
       "traceback": null
     },
     {
-      "code": "V13W",
+      "code": "V15W",
       "severity": "warning",
       "element": "release:argued:docs",
       "message": "argued_steps.the_changelog_and_api_docs_are_current ignores 'code_tested', which its supporter 'release:unified_0' produces",

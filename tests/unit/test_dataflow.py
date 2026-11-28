@@ -88,8 +88,8 @@ def test_a_by_that_designates_no_element_or_several_is_reported() -> None:
     )
     dataflow = table(A_E, B_E, gates)
     assert [(d.code, d.severity, d.element) for d in dataflow.diagnostics] == [
-        ("V01E", Severity.ERROR, "m:s"),
-        ("V16E", Severity.ERROR, "m:s"),
+        ("V08E", Severity.ERROR, "m:s"),
+        ("V09E", Severity.ERROR, "m:s"),
     ]
     assert all(not c.designated and not c.candidates for c in dataflow.of("m:s"))
     assert dataflow.received("m:s") == (Received("a", "x", None), Received("b", "x", None))
@@ -102,8 +102,8 @@ def test_a_producer_is_used_by_the_inputs_that_draw_on_it() -> None:
 
 
 def test_an_input_no_supporter_provides_draws_on_the_producers_it_names() -> None:
-    # The producer is on another branch (V10E): it still counts as consumed, so that
-    # V12W and V08E do not report it too.
+    # The producer is on another branch (V12E): it still counts as consumed, so that
+    # V14W and V10E do not report it too.
     dataflow = table(B_E, A_S)
     (consumed,) = dataflow.of("m:a:s")
     assert (consumed.candidates, ids(*consumed.sources)) == ((), ["m:b:e"])

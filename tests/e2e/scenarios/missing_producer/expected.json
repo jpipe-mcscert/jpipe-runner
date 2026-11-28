@@ -75,7 +75,7 @@
   ],
   "diagnostics": [
     {
-      "code": "V09E",
+      "code": "V11E",
       "severity": "error",
       "element": "C1",
       "message": "steps.validate_string consumes 'processed_string', which no step produces",

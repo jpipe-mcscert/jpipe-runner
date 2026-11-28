@@ -35,11 +35,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - **Five codes that covered two problems are split**, so that each code has one fix:
   - `L06E`: the file is a template, or has an abstract support (was `JP001`).
-  - `V15E`: a step's ids designate several elements (was `JP007`, now `V03E` for an
+  - `V03E`: a step's ids designate several elements (was `JP007`, now `V02E` for an
     element bound by several steps only).
-  - `V16E`: the `by` of a consumption, in `Produced(variable, by=id)`, designates several
-    elements (was `JP006`, now `V02E` for a step's own id only). A `by` that designates
-    no element is `V01E` (was `JP015`).
+  - `V09E`: the `by` of a consumption, in `Produced(variable, by=id)`, designates several
+    elements (was `JP006`, now `V01E` for a step's own id only). A `by` that designates
+    no element is `V08E` (was `JP015`).
   - `R06E`: an observable of the step library raised, or did not answer a `Sighting` (was
     `JP019`, now `R01E` for an artifact that cannot be reached only).
   - `I03E`: a step library declares what the authoring API refuses, such as a parameter
@@ -48,7 +48,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     subclass of `TypeError`, so code that catches `TypeError` is unaffected.
 
 ### Fixed
-- **An id that designates several elements is reported once** (`V02E`, was `JP006`). The
+- **An id that designates several elements is reported once** (`V01E`, was `JP006`). The
   elements it may have meant were also reported as having no step (`JP005`), with a fix
   that asked for a step they already had; like a conflict, they are now left to the
   error that explains them.

@@ -166,12 +166,12 @@ FORMER_CODES = (
     ("JP006", (binding.AMBIGUOUS_BINDING, dataflow.AMBIGUOUS_SOURCE)),
     ("JP007", (binding.CONFLICTING_BINDING, binding.DIVERGENT_IDS)),
     ("JP008", ("V06W",)),
-    ("JP009", ("V09E",)),
+    ("JP009", ("V11E",)),
     ("JP010", ()),
-    ("JP011", ("V12W",)),
-    ("JP012", ("V08E",)),
-    ("JP013", ("V13W",)),
-    ("JP014", ("V10E",)),
+    ("JP011", ("V14W",)),
+    ("JP012", ("V10E",)),
+    ("JP013", ("V15W",)),
+    ("JP014", ("V12E",)),
     ("JP015", (dataflow.UNKNOWN_SOURCE,)),
     ("JP016", ("V05E",)),
     ("JP017", (outcomes.NOT_AN_OUTCOME,)),
@@ -182,17 +182,17 @@ FORMER_CODES = (
     ("JP022", (engine.STEP_RAISED,)),
     ("JP023", (engine.DECLARED_VALUE_MISSING,)),
     ("JP024", (engine.UNDECLARED_VALUE,)),
-    ("JP025", ("V11E",)),
+    ("JP025", ("V13E",)),
     ("JP026", (model.DANGLING_TEMPLATE_CHAIN,)),
-    ("JP027", ("V14W",)),
+    ("JP027", ("V16W",)),
 )
 """Each code of the scheme before 4.6.0, ``JPnnn``, and the codes that replaced it: two when
 it covered two problems, none when it was retired (ADR-0040)."""
 
 _NOTES = {
     "JP001": "a template is `L06E`",
-    "JP006": "a `by` that designates several elements is `V16E`",
-    "JP007": "a step whose ids designate several elements is `V15E`",
+    "JP006": "a `by` that designates several elements is `V09E`",
+    "JP007": "a step whose ids designate several elements is `V03E`",
     "JP015": "only a `by` that designates no element: a step's own id that designates none "
     "is no longer reported, the step is left out "
     "([ADR-0041](adr/0041-a-step-library-may-implement-more-than-the-model.md))",
@@ -204,7 +204,7 @@ _NOTES = {
 _RETIRED_BEFORE = {
     "JP010": "`DuplicateProducer`, retired in 4.1.0: a consumed variable resolves among its "
     "consumer's supporters ([ADR-0031](adr/0031-variables-resolve-among-supporters.md)), "
-    "and two producers one consumer can see are reported by `V11E`."
+    "and two producers one consumer can see are reported by `V13E`."
 }
 
 _INTRODUCTION = f"""\

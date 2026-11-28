@@ -52,7 +52,7 @@ def all_release_gates_pass(tests_pass: bool) -> Outcome:
 - **Evidence observes artifacts** (see [Observing artifacts](#observing-artifacts)) **and
   reports what it observed**, as values that another step consumes, so that the strategy
   above it judges the facts and not only a verdict. An evidence that observes nothing
-  (`V07E`), or whose values no step consumes (`V08E`), is an error.
+  (`V07E`), or whose values no step consumes (`V10E`), is an error.
 - **Conclusions and sub-conclusions are optional.** An unbound one takes its status from
   what supports it. Bind one only to check something more about the claim itself; when
   bound, it runs like any other step.
@@ -115,7 +115,7 @@ def the_gates_pass(tests_pass: bool, changelog_ok: bool) -> Outcome:
 Validation reads the function's bytecode, and warns:
 
 ```
-V14W warning [release:s]: steps.the_gates_pass never reads 'changelog_ok', which it consumes: the argument claims a dependency the step does not have
+V16W warning [release:s]: steps.the_gates_pass never reads 'changelog_ok', which it consumes: the argument claims a dependency the step does not have
   fix: Read it in the step, or remove it from consumes and from the function's parameters.
 ```
 
@@ -384,7 +384,7 @@ For an element `rigor:r17:e_metric`:
 
 An exact match always wins: if another element's id is exactly `e_metric`, then
 `e_metric` designates that one. A tail shared by two elements designates neither, and is
-reported (`V02E`): use a longer id.
+reported (`V01E`): use a longer id.
 
 ### One element, one function
 
@@ -392,9 +392,9 @@ Binding is one to one, and every problem is reported at once:
 
 | Code | Problem |
 |---|---|
-| `V02E` | an id designates several elements |
-| `V03E` | an element is implemented by several functions |
-| `V15E` | a function's ids designate several elements |
+| `V01E` | an id designates several elements |
+| `V02E` | an element is implemented by several functions |
+| `V03E` | a function's ids designate several elements |
 
 An id that designates no element is not a problem: one step library may serve several
 models, and a step none of whose ids designates an element of the model is left out of
@@ -463,7 +463,7 @@ others, the library keeps binding:
   (`V05E`). The origins are in the JSON of jPipe 4.0.0 and later; recompile a model
   composed by an older jPipe.
 - The refinement's conclusion is aliased onto the same element. Binding both the hook's id
-  and the refinement's conclusion is two functions for one element: `V03E`.
+  and the refinement's conclusion is two functions for one element: `V02E`.
 
 The libraries of the source models then run together, in one run: see
 [Libraries written for separate models](#libraries-written-for-separate-models) for what
@@ -493,7 +493,7 @@ A step above both sub-arguments, such as the strategy `assemble` adds, sees both
 The runner does not guess which one it means, nor picks the nearer:
 
 ```
-V11E error [readiness:assembleStrategy]: readiness_steps.both_coverages_clear_the_release_bar consumes 'coverage', which 2 of its supporters produce: 'readiness:tested:coverage', 'readiness:documented:coverage'
+V13E error [readiness:assembleStrategy]: readiness_steps.both_coverages_clear_the_release_bar consumes 'coverage', which 2 of its supporters produce: 'readiness:tested:coverage', 'readiness:documented:coverage'
   fix: Name the one it means, keeping the other entries of consumes: "coverage": Produced("coverage", by="readiness:tested:coverage").
 ```
 
@@ -580,17 +580,17 @@ not the values the strategy reads. So keep the old step bound. Removing it, beca
 sub-argument now establishes the claim, leaves the strategy without its input:
 
 ```
-V09E error [readiness:draft:gates]: draft_steps.all_release_gates_pass consumes 'tests_pass', which no step produces
+V11E error [readiness:draft:gates]: draft_steps.all_release_gates_pass consumes 'tests_pass', which no step produces
   fix: Produce 'tests_pass' in a step that supports this one.
 ```
 
 The reverse happens too. When a merged element is bound to a step from one library, a
 strategy above it from another library may ignore a value that step produces, which its
-own library could not know of. Validation warns about it (`V13W`). Consume the value if
+own library could not know of. Validation warns about it (`V15W`). Consume the value if
 the strategy should judge it; otherwise, the warning changes nothing:
 
 ```
-V13W warning [release:argued:docs]: argued_steps.the_changelog_and_api_docs_are_current ignores 'code_tested', which its supporter 'release:unified_0' produces
+V15W warning [release:argued:docs]: argued_steps.the_changelog_and_api_docs_are_current ignores 'code_tested', which its supporter 'release:unified_0' produces
   fix: Consume 'code_tested' in this strategy.
 ```
 
@@ -601,18 +601,18 @@ every problem at once. An error stops the run: no step executes. A warning is re
 and the run continues. [`rules.md`](rules.md) describes every check; in short:
 
 - every evidence and every strategy has a step (`V04E`), and ids bind one to one
-  (`V02E`, `V03E`, `V15E`);
+  (`V01E`, `V02E`, `V03E`);
 - a step's decorator is its element's kind (`V05E`), unless composition changed the
   element's kind and the step was written for the element it came from (`V06W`, a
   warning);
 - every consumed variable is produced by a step that supports its consumer, directly or
-  not (`V09E`, `V10E`): a step runs only after its supporters pass, so a value from
-  another branch might never exist; and by one only (`V11E`), unless the step names the
+  not (`V11E`, `V12E`): a step runs only after its supporters pass, so a value from
+  another branch might never exist; and by one only (`V13E`), unless the step names the
   part of the argument it comes from, with `Produced(variable, by=id)`;
-- an evidence produces a value another step consumes (`V08E`); a strategy consumes what
-  its supporters produce for other steps (`V13W`, a warning), and a produced value is
-  consumed somewhere (`V12W`, a warning);
-- a step reads every value it consumes and every artifact it observes (`V14W`, a
+- an evidence produces a value another step consumes (`V10E`); a strategy consumes what
+  its supporters produce for other steps (`V15W`, a warning), and a produced value is
+  consumed somewhere (`V14W`, a warning);
+- a step reads every value it consumes and every artifact it observes (`V16W`, a
   warning).
 
 ## Coming from v3

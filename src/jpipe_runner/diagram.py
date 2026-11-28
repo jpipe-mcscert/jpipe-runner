@@ -335,7 +335,7 @@ class _Dataflow:
     producer too, ``variable coverage from m:e``, when several steps produce the variable.
     A consumed variable that resolves to no single producer has a node of its own, named
     after the variable, unless one step produces it: then it is drawn from that one, which
-    validation reports does not support the consumer (V10E). Either way, the value is
+    validation reports does not support the consumer (V12E). Either way, the value is
     drawn in vermillion.
     """
 

@@ -675,7 +675,7 @@ def test_a_result_is_looked_up_by_element_id(release: Release) -> None:
 def test_without_validation_a_missing_value_is_a_runner_bug_not_a_silent_unset(
     release: Release, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Validation (V09E) guarantees a producer; bypassing it shows the engine checks the
+    # Validation (V11E) guarantees a producer; bypassing it shows the engine checks the
     # invariant rather than passing UNSET to a step.
     monkeypatch.setattr(engine, "RULES", RuleSet([]))
 

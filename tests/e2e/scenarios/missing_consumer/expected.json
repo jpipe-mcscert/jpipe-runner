@@ -174,7 +174,7 @@
   ],
   "diagnostics": [
     {
-      "code": "V12W",
+      "code": "V14W",
       "severity": "warning",
       "element": "S1",
       "message": "steps.add_numbers produces 'total', which no step consumes",

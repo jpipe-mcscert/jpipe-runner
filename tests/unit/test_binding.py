@@ -208,7 +208,7 @@ def test_a_step_with_one_unknown_id_still_binds_by_the_others() -> None:
     assert table.step_for(METRIC.id) == declared(shared)
 
 
-def test_an_ambiguous_id_is_v02e() -> None:
+def test_an_ambiguous_id_is_v01e() -> None:
     @evidence("e")
     def which() -> Outcome:
         return Pass()
@@ -219,7 +219,7 @@ def test_an_ambiguous_id_is_v02e() -> None:
     assert table.bindings == ()
 
 
-def test_an_element_bound_by_two_functions_is_v03e_and_left_unbound() -> None:
+def test_an_element_bound_by_two_functions_is_v02e_and_left_unbound() -> None:
     @evidence("rigor:r17:e_metric")
     def again() -> Outcome:
         return Pass()
@@ -230,7 +230,7 @@ def test_an_element_bound_by_two_functions_is_v03e_and_left_unbound() -> None:
     assert table.step_for("C1") == declared(done)
 
 
-def test_a_function_bound_to_two_elements_is_v15e_and_left_unbound() -> None:
+def test_a_function_bound_to_two_elements_is_v03e_and_left_unbound() -> None:
     @strategy("e_metric", "C1")
     def everything() -> Outcome:
         return Pass()

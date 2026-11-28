@@ -126,7 +126,7 @@
   ],
   "diagnostics": [
     {
-      "code": "V10E",
+      "code": "V12E",
       "severity": "error",
       "element": "S1",
       "message": "steps.function_a consumes 'var_a', produced by 'S1', which does not support it",

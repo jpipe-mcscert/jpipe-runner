@@ -2,7 +2,7 @@
 
 Its conclusion `tested:tested` is deliberately left unbound: in the composed model it is
 the same element as the hook, which draft_steps.py already binds through `draft:tests`.
-Binding it here too would be a conflict (V03E), not a cross-check.
+Binding it here too would be a conflict (V02E), not a cross-check.
 """
 
 from pathlib import Path

@@ -10,10 +10,10 @@ steps may therefore produce the same variable, as libraries written apart do, as
 no consumer can see both, and a step that sees both names the one it means.
 
 A ``DataflowTable`` resolves every input of every bound step once, after binding. It is
-what the rules check (V08E to V13W), what the engine passes to each step,
-and what the report says each step received. An id given as ``by`` designates an element
+what the rules check (V08E to V15W), what the engine passes to each step, and
+what the report says each step received. An id given as ``by`` designates an element
 as a step's own ids do (ADR-0007), and must designate exactly one: one that designates
-no element is V01E, one that designates several is V16E. Unlike a step's own id, which
+no element is V08E, one that designates several is V09E. Unlike a step's own id, which
 may be meant for another model, a ``by`` belongs to a step that runs in this one.
 """
 
@@ -25,8 +25,8 @@ from jpipe_runner.diagnostics import Diagnostic, Severity
 from jpipe_runner.model import Element, Justification
 from jpipe_runner.steps import Input
 
-UNKNOWN_SOURCE = "V01E"
-AMBIGUOUS_SOURCE = "V16E"
+UNKNOWN_SOURCE = "V08E"
+AMBIGUOUS_SOURCE = "V09E"
 
 
 @dataclass(frozen=True)
@@ -60,8 +60,8 @@ class Consumption:
     def sources(self) -> tuple[Binding, ...]:
         """The steps it draws on: its candidates, or, when none supports the consumer, the
         producers it names, or when it names none, every producer of its variable. The
-        mistake is then reported on the consumer (V10E, V01E, V16E), not again on each
-        producer as an unconsumed value (V12W, V08E)."""
+        mistake is then reported on the consumer (V12E, V08E, V09E), not again on each
+        producer as an unconsumed value (V14W, V10E)."""
         return self.candidates or self.reachable or self.producers
 
 
@@ -80,7 +80,7 @@ class DataflowTable:
 
     ``consumptions`` are in model order of their consumers, then in the order of each
     step's inputs. ``diagnostics`` are the ids given as ``by`` that designate no element
-    (V01E) or several (V16E).
+    (V08E) or several (V09E).
     """
 
     def __init__(self, justification: Justification, bindings: BindingTable) -> None:

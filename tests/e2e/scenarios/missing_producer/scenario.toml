@@ -5,6 +5,6 @@ origin = "v3.6.0:tests/e2e/resources/missing_producer"
 libraries = ["steps.py"]
 exit_code = 3
 exercises = [
-    "V09E MissingProducer",
+    "V11E MissingProducer",
     "validation failure blocks execution",
 ]

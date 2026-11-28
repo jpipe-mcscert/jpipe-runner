@@ -1,4 +1,4 @@
-"""V09E `MissingProducer`: every consumed variable has a producer."""
+"""V11E `MissingProducer`: every consumed variable has a producer."""
 
 import pytest
 
@@ -31,7 +31,7 @@ ERROR = Severity.ERROR
     [
         pytest.param(
             [step(EVIDENCE, "m:e"), step(STRATEGY, "m:s", consumes=["x"])],
-            [("V09E", ERROR, "m:s")],
+            [("V11E", ERROR, "m:s")],
             id="nothing produces it",
         ),
         pytest.param(
@@ -39,7 +39,7 @@ ERROR = Severity.ERROR
                 step(EVIDENCE, "m:x", produces=["x"]),
                 step(STRATEGY, "m:s", consumes=["x"]),
             ],
-            [("V09E", ERROR, "m:s")],
+            [("V11E", ERROR, "m:s")],
             id="only a step that binds nothing produces it",
         ),
         pytest.param(
@@ -48,12 +48,12 @@ ERROR = Severity.ERROR
                 step(STRATEGY, "m:s", consumes=["x", "y"]),
                 step(CONCLUSION, "m:c", consumes=["y"]),
             ],
-            [("V09E", ERROR, "m:s"), ("V09E", ERROR, "m:c")],
+            [("V11E", ERROR, "m:s"), ("V11E", ERROR, "m:c")],
             id="one diagnostic per consumer",
         ),
         pytest.param(
             [step(EVIDENCE, "m:e"), step(STRATEGY, "m:s", consumes={"a": "y", "b": "y"})],
-            [("V09E", ERROR, "m:s")],
+            [("V11E", ERROR, "m:s")],
             id="one diagnostic for two parameters that receive it",
         ),
         pytest.param(

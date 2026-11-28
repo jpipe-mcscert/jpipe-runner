@@ -153,7 +153,7 @@ def test_the_page_quotes_a_consumption_two_supporters_could_provide() -> None:
     ambiguous = SCENARIOS / "ambiguous_consumption"
     names = ("tested_steps.py", "documented_steps.py", "readiness_steps.py")
     (diagnostic,) = _validated("ambiguous_consumption", *(_library(ambiguous / n) for n in names))
-    assert diagnostic.code == "V11E"
+    assert diagnostic.code == "V13E"
     assert _quoted(diagnostic) in PAGE
 
 
@@ -172,7 +172,7 @@ def test_the_page_quotes_a_refined_model_without_the_hooks_step() -> None:
     composed = SCENARIOS / "composed"
     draft = _library(composed / "draft_steps.py", _without_the_hooks_step)
     (diagnostic,) = _validated("composed", draft, _library(composed / "tested_steps.py"))
-    assert diagnostic.code == "V09E"
+    assert diagnostic.code == "V11E"
     assert _quoted(diagnostic) in PAGE
 
 
@@ -180,7 +180,7 @@ def test_the_page_quotes_a_strategy_ignoring_what_a_merged_element_produces() ->
     unified = SCENARIOS / "unified"
     names = ("checked_steps.py", "argued_steps.py", "release_steps.py")
     found = _validated("unified", *(_library(unified / name) for name in names))
-    (diagnostic,) = [d for d in found if d.code == "V13W"]
+    (diagnostic,) = [d for d in found if d.code == "V15W"]
     assert _quoted(diagnostic) in PAGE
 
 

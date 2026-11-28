@@ -1,4 +1,4 @@
-"""V15E `DivergentStepIds`: reports what the binding table found under its code (ADR-0007).
+"""V03E `DivergentStepIds`: reports what the binding table found under its code (ADR-0007).
 
 Resolution itself is tested in tests/unit/test_binding.py.
 """
@@ -32,14 +32,14 @@ MODEL = model(
     [
         pytest.param(
             [step(EVIDENCE, "a:e", "b:e")],
-            [("V15E", Severity.ERROR, None)],
+            [("V03E", Severity.ERROR, None)],
             id="one step, two elements",
         ),
         pytest.param([step(EVIDENCE, "a:e", "m:a:e")], [], id="two ids of one element"),
         pytest.param(
             [step(EVIDENCE, "a:e", name="f"), step(EVIDENCE, "m:a:e", name="g")],
             [],
-            id="one element, two steps: V03E",
+            id="one element, two steps: V02E",
         ),
     ],
 )

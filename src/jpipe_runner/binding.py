@@ -23,8 +23,8 @@ was written for (ADR-0036). An id qualified by the composed model's name was wri
 against the composed model, so it designates no origin.
 
 A ``BindingTable`` binds a registry's steps to a model's elements, one to one, and reports
-every id that designates several elements (V02E), every element bound by several steps
-(V03E), and every step whose ids designate several elements (V15E). An id that designates
+every id that designates several elements (V01E), every element bound by several steps
+(V02E), and every step whose ids designate several elements (V03E). An id that designates
 no element is not a problem: a step library may implement more than one model, and the
 step is left out of this one, which ``-v`` logs. A typo is still found, as the evidence or
 strategy that lost its step (V04E).
@@ -39,9 +39,9 @@ from jpipe_runner.diagnostics import Diagnostic, Severity
 from jpipe_runner.model import Element, Justification, Origin
 from jpipe_runner.steps import Step, StepRegistry
 
-AMBIGUOUS_BINDING = "V02E"
-CONFLICTING_BINDING = "V03E"
-DIVERGENT_IDS = "V15E"
+AMBIGUOUS_BINDING = "V01E"
+CONFLICTING_BINDING = "V02E"
+DIVERGENT_IDS = "V03E"
 
 _LOG = logging.getLogger(__name__)
 
@@ -123,8 +123,8 @@ class BindingTable:
     """The steps of a registry bound to the elements of a model, one to one.
 
     Every problem is collected, not raised: ``diagnostics`` lists them in the registry's
-    order, and an element or a step involved in a V03E or V15E conflict is left unbound; the
-    elements it concerns are ``contested``, with the elements a V02E id may have meant,
+    order, and an element or a step involved in a V02E or V03E conflict is left unbound; the
+    elements it concerns are ``contested``, with the elements a V01E id may have meant,
     unless another id binds them. ``bindings`` are in model order.
     """
 
@@ -176,9 +176,9 @@ class BindingTable:
 
     @property
     def contested(self) -> frozenset[str]:
-        """The ids of the elements a binding problem concerns: claimed by several steps (V03E),
-        designated by a step that designates several (V15E), or among those an ambiguous id
-        designates (V02E). None of them is bound, and none is reported again as unbound."""
+        """The ids of the elements a binding problem concerns: claimed by several steps (V02E),
+        designated by a step that designates several (V03E), or among those an ambiguous id
+        designates (V01E). None of them is bound, and none is reported again as unbound."""
         return self._contested
 
     def binding_for(self, element_id: str) -> Binding | None:

@@ -9,7 +9,7 @@ decision-makers: Sébastien Mosser
 ## Context and Problem Statement
 
 A step names the elements it implements by id (ADR-0007). Since 4.0.0, an id that
-designates no element of the model has been an error (`JP015`, `V01E` in the scheme of
+designates no element of the model has been an error (`JP015`, `V08E` in the scheme of
 [ADR-0040](0040-a-code-says-its-phase-and-severity.md)). v3 ignored such an id silently,
 so a typo meant a check never ran, and the error was there to catch that.
 
@@ -53,8 +53,8 @@ caught anyway, where it does harm.
   reported, by its id, which is what its author has to look up anyway. Only a step for a
   conclusion or a sub-conclusion, whose step is optional, can be mistyped unnoticed: the
   element then takes its status from what supports it, as it would with no step at all.
-- **The `by` of a consumption stays an error**, `V01E` `UnknownSource`, and one that
-  designates several elements `V16E` `AmbiguousSource`. A `by` belongs to a step that is
+- **The `by` of a consumption stays an error**, `V08E` `UnknownSource`, and one that
+  designates several elements `V09E` `AmbiguousSource`. A `by` belongs to a step that is
   bound, and runs in this model: an id meant for another model is no excuse, since
   nothing else says which value the step receives. They took the codes of the binding
   rules before ([ADR-0031](0031-variables-resolve-among-supporters.md)), and get their own,
@@ -78,7 +78,7 @@ This amends [ADR-0007](0007-binding-resolution.md), whose `JP015` was an error.
 - `tests/unit/test_binding.py` checks that an id that designates no element is no
   diagnostic, and is logged, and that the step's other ids still bind it.
 - `tests/unit/test_cli.py` checks that a run with a step for another model passes.
-- The rule tests of `V01E` and `V16E` check that only a `by` is reported.
+- The rule tests of `V08E` and `V09E` check that only a `by` is reported.
 
 ## Pros and Cons of the Options
 

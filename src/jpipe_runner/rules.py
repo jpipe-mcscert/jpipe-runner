@@ -61,7 +61,7 @@ class ConflictingBinding(_FromBindingTable):
     Binding is one to one: an element is implemented by at most one function. Two
     functions for one claim would give it two verdicts, and the runner never picks one.
     The element is left unbound, and so are the steps that claim it. A step whose ids
-    designate several elements is the opposite mistake, reported by `V15E`.
+    designate several elements is the opposite mistake, reported by `V03E`.
 
     After `refine`, the hook and the refinement's conclusion are one element, which
     answers to both ids: binding both, in two steps, is a conflict, not a cross-check.
@@ -99,7 +99,7 @@ class AmbiguousSource(_FromDataflowTable):
     """The id a step gives as `by`, in `Produced(variable, by=id)`, is a tail of the ids of
     several elements, so it designates none of them.
 
-    As for a step's own ids (`V02E`), an exact match always wins, and a tail that ends the
+    As for a step's own ids (`V01E`), an exact match always wins, and a tail that ends the
     ids of two elements is not resolved to either: the runner never guesses which part of
     the argument a value comes from. A tail unique today can become ambiguous when the
     model grows, or is composed with another.
@@ -121,7 +121,7 @@ class DivergentStepIds(_FromBindingTable):
     function for two claims would produce its variables twice, and give the same verdict
     to two claims the argument keeps apart. The step is left unbound, and so are the
     elements it designates. Several steps that claim one element is the opposite mistake,
-    reported by `V03E`.
+    reported by `V02E`.
 
     **Fix:** write one function per element. When two elements are checked the same way,
     share the code in a helper, not the step.
@@ -139,9 +139,9 @@ class UnboundElement(Rule):
     the world, a strategy's judges what its supporters found. Without a step, the claim
     they stand for would be accepted unchecked. Conclusions and sub-conclusions are
     optional: an unbound one takes its status from what supports it. An element left
-    unbound by a binding problem is reported by that problem instead: `V02E` when an id
-    that may mean it designates several elements, `V03E` when several steps claim it, and
-    `V15E` when a step whose ids designate several elements does.
+    unbound by a binding problem is reported by that problem instead: `V01E` when an id
+    that may mean it designates several elements, `V02E` when several steps claim it, and
+    `V03E` when a step whose ids designate several elements does.
 
     **Fix:** write its step, `@evidence("id")` or `@strategy("id")`.
     """
@@ -217,7 +217,7 @@ class MissingProducer(Rule):
     `consumes` and from the function's parameters.
     """
 
-    code = "V09E"
+    code = "V11E"
     severity = Severity.ERROR
     summary = "A step consumes a variable that no step produces."
 
@@ -237,12 +237,12 @@ class UnconsumedOutput(Rule):
 
     A value nothing reads is either computed for nothing, or meant for a step that forgot
     to consume it. An evidence that produces nothing anyone consumes is reported by
-    `V08E` instead.
+    `V10E` instead.
 
     **Fix:** consume the variable where it is needed, or stop producing it.
     """
 
-    code = "V12W"
+    code = "V14W"
     severity = Severity.WARNING
     summary = "A step produces a variable that no step consumes."
 
@@ -271,7 +271,7 @@ class EvidenceProducesNothing(Rule):
     consume it in the strategy that judges it.
     """
 
-    code = "V08E"
+    code = "V10E"
     severity = Severity.ERROR
     summary = "An evidence produces no value that another step consumes."
 
@@ -296,14 +296,14 @@ class StrategyIgnoresUpstreamOutput(Rule):
 
     A strategy is the reasoning that turns what its supporters found into a claim. A value
     produced right below it and read only further up skips that reasoning: the strategy
-    judges without looking at it. A value nobody consumes is reported by `V12W` or
-    `V08E` instead. A value counts as read further up when a step above draws on that
+    judges without looking at it. A value nobody consumes is reported by `V14W` or
+    `V10E` instead. A value counts as read further up when a step above draws on that
     supporter's value, not merely on a variable of the same name.
 
     **Fix:** consume the variable in the strategy, or produce it where it is used.
     """
 
-    code = "V13W"
+    code = "V15W"
     severity = Severity.WARNING
     summary = "A strategy ignores a value its supporters produce for another step."
 
@@ -339,7 +339,7 @@ class ConsumedBeforeProduced(Rule):
     the producer, among the consumer's supporters.
     """
 
-    code = "V10E"
+    code = "V12E"
     severity = Severity.ERROR
     summary = "A step consumes a variable that no step supporting it produces."
 
@@ -445,7 +445,7 @@ class AmbiguousConsumption(Rule):
     values, map two parameters to the same variable, each with its own `by`.
     """
 
-    code = "V11E"
+    code = "V13E"
     severity = Severity.ERROR
     summary = "Several steps that support a step produce a variable it consumes."
 
@@ -463,7 +463,7 @@ class AmbiguousConsumption(Rule):
 
 
 def _naming(consumed: Consumption, ctx: ValidationContext) -> str:
-    """The fix of a V11E: the entry of ``consumes`` to write for each parameter that
+    """The fix of a V13E: the entry of ``consumes`` to write for each parameter that
     receives the ambiguous variable, leaving the step's other entries as they are."""
     variable, by = consumed.input.variable, consumed.input.by
     example = consumed.candidates[0].element.id
@@ -508,7 +508,7 @@ def _distinct(ctx: ValidationContext) -> Iterator[Consumption]:
 
 
 def _unsupported(consumed: Consumption) -> str:
-    """What a V10E says of ``consumed``: who produces its variable, if not a supporter."""
+    """What a V12E says of ``consumed``: who produces its variable, if not a supporter."""
     step, variable, by = consumed.consumer.step.name, consumed.input.variable, consumed.input.by
     named = consumed.reachable or consumed.producers
     ids = ", ".join(repr(p.element.id) for p in named)
@@ -545,7 +545,7 @@ class UnreadInput(Rule):
     judges from the coverage, and an evidence that observes `CHANGELOG.md` looks at it.
     The signature check makes each such input reach the function as a parameter; this rule
     checks that the function reads it. A step that never does claims a dependency it does
-    not have, `StrategyIgnoresUpstreamOutput` (`V13W`) is satisfied by the declaration
+    not have, `StrategyIgnoresUpstreamOutput` (`V15W`) is satisfied by the declaration
     alone, and `jpipe-runner impact` reports the step as affected by changes that cannot
     affect it.
 
@@ -560,7 +560,7 @@ class UnreadInput(Rule):
     `**kwargs`.
     """
 
-    code = "V14W"
+    code = "V16W"
     severity = Severity.WARNING
     summary = "A step never reads a value it consumes or an artifact it observes."
 
@@ -588,13 +588,15 @@ class UnreadInput(Rule):
 
 RULES = RuleSet(
     [
-        UnknownSource(),
         AmbiguousBinding(),
         ConflictingBinding(),
+        DivergentStepIds(),
         UnboundElement(),
         IncompatibleKind(),
         RefinedElement(),
         EvidenceObservesNothing(),
+        UnknownSource(),
+        AmbiguousSource(),
         EvidenceProducesNothing(),
         MissingProducer(),
         ConsumedBeforeProduced(),
@@ -602,8 +604,6 @@ RULES = RuleSet(
         UnconsumedOutput(),
         StrategyIgnoresUpstreamOutput(),
         UnreadInput(),
-        DivergentStepIds(),
-        AmbiguousSource(),
     ]
 )
 """Every rule, run on every validation."""

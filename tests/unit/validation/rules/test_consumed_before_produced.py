@@ -1,4 +1,4 @@
-"""V10E `ConsumedBeforeProduced`: a variable's producer supports its consumer."""
+"""V12E `ConsumedBeforeProduced`: a variable's producer supports its consumer."""
 
 import pytest
 
@@ -34,12 +34,12 @@ ERROR = Severity.ERROR
     [
         pytest.param(
             [step(EVIDENCE, "m:e2", produces=["x"]), step(STRATEGY, "m:s1", consumes=["x"])],
-            [("V10E", ERROR, "m:s1")],
+            [("V12E", ERROR, "m:s1")],
             id="produced on another branch",
         ),
         pytest.param(
             [step(STRATEGY, "m:s1", consumes=["y"], produces=["y"])],
-            [("V10E", ERROR, "m:s1")],
+            [("V12E", ERROR, "m:s1")],
             id="consumes what it produces",
         ),
         pytest.param(
@@ -57,7 +57,7 @@ ERROR = Severity.ERROR
             [],
             id="an indirect supporter",
         ),
-        pytest.param([step(STRATEGY, "m:s1", consumes=["x"])], [], id="no producer: V09E"),
+        pytest.param([step(STRATEGY, "m:s1", consumes=["x"])], [], id="no producer: V11E"),
         pytest.param(
             [
                 step(EVIDENCE, "m:e1", produces=["x"], name="f"),
@@ -73,7 +73,7 @@ ERROR = Severity.ERROR
                 step(EVIDENCE, "m:e2", produces=["x"], name="g"),
                 step(STRATEGY, "m:s1", consumes={"x": Produced("x", by="m:e2")}),
             ],
-            [("V10E", ERROR, "m:s1")],
+            [("V12E", ERROR, "m:s1")],
             id="by a producer that does not support it",
         ),
         pytest.param(
@@ -81,7 +81,7 @@ ERROR = Severity.ERROR
                 step(EVIDENCE, "m:e2", produces=["x"]),
                 step(STRATEGY, "m:s1", consumes={"x": Produced("x", by="m:e1")}),
             ],
-            [("V10E", ERROR, "m:s1")],
+            [("V12E", ERROR, "m:s1")],
             id="by an element below which nothing produces it",
         ),
         pytest.param(
@@ -90,7 +90,7 @@ ERROR = Severity.ERROR
                 step(STRATEGY, "m:s1", consumes={"x": Produced("x", by="m:nowhere")}),
             ],
             [],
-            id="by designates nothing: V01E",
+            id="by designates nothing: V08E",
         ),
     ],
 )
