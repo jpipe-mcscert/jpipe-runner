@@ -33,7 +33,7 @@ import inspect
 import keyword
 import re
 import sys
-from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from types import CodeType, ModuleType
@@ -73,7 +73,8 @@ class Produced:
     """
 
     variable: str
-    by: str | Sequence[str]
+    by: str | tuple[str, ...]
+    """An id, or a tuple of them; a list given is kept as a tuple."""
 
     def __post_init__(self) -> None:
         if not _is_name(self.variable):
@@ -92,11 +93,14 @@ class Produced:
                 f"model the step serves, not {self.by!r}"
             )
         _no_repeats("Produced", "id", tuple(ids))
+        if not isinstance(self.by, str):
+            # Frozen, so set through object: a list given becomes a tuple, hashable.
+            object.__setattr__(self, "by", tuple(ids))
 
     @property
     def ids(self) -> tuple[str, ...]:
         """The ids ``by`` gives, one or several."""
-        return (self.by,) if isinstance(self.by, str) else tuple(self.by)
+        return (self.by,) if isinstance(self.by, str) else self.by
 
 
 @dataclass(frozen=True)

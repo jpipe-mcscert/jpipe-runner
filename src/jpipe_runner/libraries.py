@@ -20,6 +20,7 @@ anything else. The import of a library stops at its first refused declaration.
 
 import importlib.util
 import logging
+import os
 import sys
 from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
@@ -64,7 +65,11 @@ def imported(
     ``python_path`` entry is not a directory, and ``StepLibraryLoadError`` if a library cannot
     be imported. A library given twice is imported once.
     """
-    files = list(dict.fromkeys(Path(library) for library in libraries))
+    # A library given twice, however its path is spelled, is imported once.
+    files: list[Path] = []
+    for library in map(Path, libraries):
+        if library.resolve() not in {file.resolve() for file in files}:
+            files.append(library)
     for file in files:
         if not file.is_file():
             raise FileNotFoundError(f"no step library at {file}")
@@ -106,10 +111,11 @@ def _told_apart(file: Path, same: list[Path]) -> str:
     """``file``'s name, after the fewest of its directories that no other of ``same``
     ends with."""
 
+    # The directories as given, symbolic links included: the ones the author sees.
     def ending(path: Path, count: int) -> tuple[str, ...]:
-        return path.resolve().parent.parts[-count:]
+        return Path(os.path.abspath(path)).parent.parts[-count:]
 
-    deepest = len(file.resolve().parent.parts)
+    deepest = len(Path(os.path.abspath(file)).parent.parts)
     for count in range(1, deepest + 1):
         mine = ending(file, count)
         if all(ending(other, count) != mine for other in same if other != file):
@@ -124,6 +130,15 @@ def _unusable_names(names: dict[Path, str]) -> Iterator[Diagnostic]:
         by_name.setdefault(name, []).append(file)
     for name, same in by_name.items():
         fix = _RENAME if name == same[0].stem else _RENAME_APART
+        if name != same[0].stem and (found := _found_as(same[0])) is not None:
+            # Imported again under its file's name, its steps would be declared twice.
+            yield _unusable(
+                f"{same[0]}: named {name!r}, since another step library has its file name, "
+                f"it is also found as {same[0].stem!r}, at {found}, on the python path",
+                "Rename the step library's file, or leave its directory out of the python "
+                "path: a step library is imported once, under one name.",
+            )
+            continue
         if not name.isidentifier():
             yield _unusable(f"{same[0]}: {name!r} is not a Python identifier", fix)
         elif len(same) > 1:
@@ -131,6 +146,17 @@ def _unusable_names(names: dict[Path, str]) -> Iterator[Diagnostic]:
             yield _unusable(f"{len(same)} step libraries are named {name!r}: {paths}", fix)
         elif (other := _other_module(name, same[0])) is not None:
             yield _unusable(f"{same[0]}: {name!r} is already the name of {other}", fix)
+
+
+def _found_as(file: Path) -> str | None:
+    """Where the module of ``file``'s own name is found, if it is ``file`` itself."""
+    try:
+        spec = importlib.util.find_spec(file.stem)
+    except (ImportError, ValueError):
+        return None
+    if spec is None or not spec.has_location or spec.origin is None:
+        return None
+    return spec.origin if Path(spec.origin).resolve() == file.resolve() else None
 
 
 def _other_module(name: str, file: Path) -> str | None:

@@ -91,8 +91,8 @@ OTHER_CODES = (
         Severity.ERROR,
         _IMPORTING,
         "A step library's module cannot have the name of its file (and of its directory, "
-        "when step libraries have the same file name): a module has it, or it is not a "
-        "Python identifier.",
+        "when step libraries have the same file name): another step library or a module has "
+        "it, or it is not a Python identifier.",
     ),
     (
         libraries.STEP_LIBRARY_IMPORT_FAILED,

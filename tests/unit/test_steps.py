@@ -155,6 +155,7 @@ def test_consumes_maps_each_parameter_to_a_variable_or_a_named_producer() -> Non
 def test_produced_takes_an_id_or_one_for_each_model(by: object, ids: tuple[str, ...]) -> None:
     produced = Produced("coverage", by=by)  # type: ignore[arg-type]
     assert produced.ids == ids
+    assert hash(produced) == hash(Produced("coverage", by=by))  # type: ignore[arg-type]
 
     @strategy("m:s", consumes={"coverage": produced})
     def gate(coverage: float) -> Outcome:

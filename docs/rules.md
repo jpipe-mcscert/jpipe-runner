@@ -364,7 +364,7 @@ diagnostics, before them.
 | L04E | `Acyclic` | error | loading the model | The relations form a cycle: an element supports itself, directly or not. |
 | L05W | `DanglingTemplateChain` | warning | loading the model | The template chain the compiler wrote names an element that does not exist: the model is loaded, and its diagram drawn without its templates. Compiling it again fixes it. |
 | L06E | `NotRunnable` | error | loading the model | The file is a template, or has an abstract support: run a justification that implements the template instead. |
-| I01E | `UnusableStepLibraryName` | error | importing the step libraries | A step library's module cannot have the name of its file (and of its directory, when step libraries have the same file name): a module has it, or it is not a Python identifier. |
+| I01E | `UnusableStepLibraryName` | error | importing the step libraries | A step library's module cannot have the name of its file (and of its directory, when step libraries have the same file name): another step library or a module has it, or it is not a Python identifier. |
 | I02E | `StepLibraryImportFailed` | error | importing the step libraries | A step library raised an exception when it was imported. |
 | I03E | `DeclarationRefused` | error | importing the step libraries | A step library declares what the authoring API refuses: a decorator without an id, a parameter that is neither consumed nor observed, an observable given a bad path. The step library's import stops at the first. |
 | R01E | `UnreachableArtifact` | error | running a step | An artifact an evidence observes is missing, unreadable or not a regular file, a glob matches no file, or a variable is not set: the step is not called. |
